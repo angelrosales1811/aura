@@ -7,6 +7,7 @@ export default function ResourcesPage() {
       title="Recursos"
       description="Administración de recursos protegidos por el sistema IAM."
       tabs={RESOURCE_TABS}
+      catalogType="resources"
     />
   );
 }

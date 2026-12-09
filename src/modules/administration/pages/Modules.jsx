@@ -7,6 +7,7 @@ export default function ModulesPage() {
       title="Módulos"
       description="Administración de módulos registrados en las aplicaciones."
       tabs={MODULE_TABS}
+      catalogType="modules"
     />
   );
 }

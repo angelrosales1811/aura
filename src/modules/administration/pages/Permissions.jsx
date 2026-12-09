@@ -7,6 +7,7 @@ export default function PermissionsPage() {
       title="Permisos"
       description="Administración de permisos asociados a los recursos del sistema."
       tabs={PERMISSION_TABS}
+      catalogType="permissions"
     />
   );
 }

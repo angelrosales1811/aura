@@ -7,6 +7,7 @@ export default function RolesPage() {
       title="Roles"
       description="Administración de roles y asignaciones de acceso."
       tabs={ROLE_TABS}
+      catalogType="roles"
     />
   );
 }

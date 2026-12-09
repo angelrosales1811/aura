@@ -7,6 +7,7 @@ export default function Applications() {
       title="Aplicaciones"
       description="Administración de aplicaciones IAM."
       tabs={APPLICATION_TABS}
+      catalogType="applications"
     />
   );
 }

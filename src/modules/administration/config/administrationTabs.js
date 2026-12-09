@@ -3,14 +3,14 @@ function createTabs(definitions) {
 }
 
 export const APPLICATION_TABS = createTabs([
-  ["crud", "CRUD", "table"],
+  ["crud", "Catálogo", "table"],
   ["relations", "Relaciones", "relations"],
   ["users", "Usuarios", "relations"],
   ["diagram", "Diagrama", "diagram"],
 ]);
 
 export const ROLE_TABS = createTabs([
-  ["crud", "CRUD", "table"],
+  ["crud", "Catálogo", "table"],
   ["permissions", "Permisos", "relations"],
   ["modules", "Módulos", "relations"],
   ["menus", "Menús", "relations"],
@@ -21,20 +21,20 @@ export const ROLE_TABS = createTabs([
 ]);
 
 export const MODULE_TABS = createTabs([
-  ["crud", "CRUD", "table"],
+  ["crud", "Catálogo", "table"],
   ["resources", "Recursos", "relations"],
   ["relations", "Relaciones", "relations"],
   ["diagram", "Diagrama", "diagram"],
 ]);
 
 export const RESOURCE_TABS = createTabs([
-  ["crud", "CRUD", "table"],
+  ["crud", "Catálogo", "table"],
   ["relations", "Relaciones", "relations"],
   ["diagram", "Diagrama", "diagram"],
 ]);
 
 export const PERMISSION_TABS = createTabs([
-  ["crud", "CRUD", "table"],
+  ["crud", "Catálogo", "table"],
   ["relations", "Relaciones", "relations"],
   ["cache-health", "Cache Health", "placeholder"],
   ["effective", "Effective", "placeholder"],

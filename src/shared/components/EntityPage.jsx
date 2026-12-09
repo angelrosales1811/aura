@@ -5,8 +5,9 @@ import GenericEntityTable from "./GenericEntityTable";
 import PageTabs from "./PageTabs";
 import RelationCards from "./RelationCards";
 import PageContainer from "../pages/PageContainer";
+import CatalogPage from "../../modules/administration/components/CatalogPage";
 
-function renderTabContent(tab) {
+function renderTabContent(tab, catalogType) {
   if (!tab) {
     return (
       <div className="empty-state" role="status">
@@ -17,7 +18,9 @@ function renderTabContent(tab) {
 
   switch (tab.view) {
     case "table":
-      return <GenericEntityTable data={[]} />;
+      return catalogType
+        ? <CatalogPage catalogType={catalogType} />
+        : <GenericEntityTable data={[]} />;
     case "relations":
       return <RelationCards items={[]} />;
     case "diagram":
@@ -32,7 +35,7 @@ function renderTabContent(tab) {
   }
 }
 
-export default function EntityPage({ title, description, tabs = [] }) {
+export default function EntityPage({ title, description, tabs = [], catalogType }) {
   const [activeTabId, setActiveTabId] = useState(tabs[0]?.id ?? "");
   const tabIdPrefix = useId();
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
@@ -58,7 +61,7 @@ export default function EntityPage({ title, description, tabs = [] }) {
           activeTab ? `${tabIdPrefix}-tab-${activeTab.id}` : undefined
         }
       >
-        {renderTabContent(activeTab)}
+        {renderTabContent(activeTab, catalogType)}
       </section>
     </PageContainer>
   );
