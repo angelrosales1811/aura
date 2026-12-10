@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CatalogTable from "../../../shared/components/CatalogTable";
 import CatalogModal from "../../../shared/components/CatalogModal";
 import StatusConfirmModal from "../../../shared/components/StatusConfirmModal";
@@ -15,7 +15,10 @@ export default function CatalogPage({ catalogType }) {
   const [modal, setModal] = useState(null);
   const [statusRecord, setStatusRecord] = useState(null);
   const [options, setOptions] = useState({ applications: [], modules: [] });
+  const [optionsLoading, setOptionsLoading] = useState(true);
   const snackbar = useSnackbar();
+  const snackbarRef = useRef(snackbar);
+  snackbarRef.current = snackbar;
   const profile = useAuthStore((state) => state.user);
   const permissions = getCatalogPermissions(profile, catalogType);
   const canCreate = permissions.create;
@@ -25,11 +28,32 @@ export default function CatalogPage({ catalogType }) {
   useEffect(() => {
     let active = true;
     async function loadOptions() {
-      const [applications, modules] = await Promise.all([
-        catalogServices.applications.getAll({ includeInactive: "true" }).catch(() => []),
-        catalogServices.modules.getAll({ includeInactive: "true" }).catch(() => []),
+      const results = await Promise.allSettled([
+        catalogServices.applications.getAll({ includeInactive: "true" }),
+        catalogServices.modules.getAll({ includeInactive: "true" }),
       ]);
-      if (active) setOptions({ applications, modules });
+      if (!active) return;
+      const [applicationsResult, modulesResult] = results;
+      const applications = applicationsResult.status === "fulfilled"
+        ? applicationsResult.value
+        : [];
+      const modules = modulesResult.status === "fulfilled"
+        ? modulesResult.value
+        : [];
+      setOptions({ applications, modules });
+      setOptionsLoading(false);
+      if (applicationsResult.status === "rejected") {
+        snackbarRef.current.error(
+          "No se pudieron cargar las aplicaciones",
+          applicationsResult.reason.message,
+        );
+      }
+      if (modulesResult.status === "rejected") {
+        snackbarRef.current.error(
+          "No se pudieron cargar los módulos",
+          modulesResult.reason.message,
+        );
+      }
     }
     loadOptions();
     return () => { active = false; };
@@ -82,6 +106,8 @@ export default function CatalogPage({ catalogType }) {
         data={crud.records}
         catalogType={catalogType}
         loading={crud.loading}
+        applications={options.applications}
+        applicationsLoading={optionsLoading}
         onView={(record) => openModal("view", record)}
         onEdit={(record) => openModal("edit", record)}
         onStatus={(record) => setStatusRecord(record)}

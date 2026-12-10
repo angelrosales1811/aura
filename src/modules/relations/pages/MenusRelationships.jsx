@@ -3,7 +3,7 @@ import PageContainer from "../../../shared/pages/PageContainer";
 import PageTabs from "../../../shared/components/PageTabs";
 import RelationCatalog from "../../../shared/components/RelationCatalog";
 import { useSnackbar } from "../../../shared/components/Snackbar";
-import { catalogServices } from "../../administration/services/catalogServices";
+import { getRolesForApplication } from "../../administration/services/catalogServices";
 import { apiRequest, normalizeCollection } from "../../../services/http/apiClient";
 import { menuElementsService, roleMenusService } from "../services/relationServices";
 import { useAsyncOptions } from "../hooks/useAsyncOptions";
@@ -14,7 +14,6 @@ const TABS = [
 ];
 
 const ROLE_MENU_LOOKUPS = {
-  roles: () => catalogServices.roles.getAll({ includeInactive: "true" }),
   menus: () => apiRequest("/navigation/menus?includeInactive=true").then(normalizeCollection),
 };
 
@@ -34,8 +33,9 @@ function RoleMenusCatalog() {
     <RelationCatalog
       relationType="role-menus"
       parentLabel="Rol"
-      parentOptions={options.roles ?? []}
+      parentOptions={[]}
       parentOptionsLoading={loading}
+      loadParentOptions={getRolesForApplication}
       service={roleMenusService}
       options={{ menus: options.menus ?? [] }}
     />

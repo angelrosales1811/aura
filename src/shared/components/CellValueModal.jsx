@@ -2,28 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Copy } from "lucide-react";
 import { useSnackbar } from "./Snackbar";
 
-function fullValue(value) {
+function serializeValue(value) {
   if (value === null || value === undefined) return "—";
-  if (typeof value === "string") {
-    if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
-      const date = new Date(value);
-      if (!Number.isNaN(date.getTime())) return date.toLocaleString();
-    }
-    return value;
-  }
-  if (typeof value === "object") return JSON.stringify(value, null, 2);
-  return String(value);
-}
-
-function copyValue(value) {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "string") {
-    if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
-      const date = new Date(value);
-      if (!Number.isNaN(date.getTime())) return date.toLocaleString();
-    }
-    return value;
-  }
   if (typeof value === "object") return JSON.stringify(value, null, 2);
   return String(value);
 }
@@ -41,6 +21,7 @@ export default function CellValueModal({
   catalogType,
   column,
   value,
+  displayValue,
   onClose,
 }) {
   const dialogRef = useRef(null);
@@ -71,7 +52,7 @@ export default function CellValueModal({
     setCopyError(false);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(copyValue(value));
+      await navigator.clipboard.writeText(serializeValue(value));
       setCopyMessage("Copiado al portapapeles");
       snackbar.success("Valor copiado", "El valor completo se copió al portapapeles.");
     } catch {
@@ -107,7 +88,9 @@ export default function CellValueModal({
             <dd>{column}</dd>
           </div>
         </dl>
-        <pre className="catalog-cell-modal__value" tabIndex="0">{fullValue(value)}</pre>
+        <pre className="catalog-cell-modal__value" tabIndex="0">
+          {displayValue ?? serializeValue(value)}
+        </pre>
         {copyMessage && (
           <div className={copyError ? "catalog-error" : "catalog-message"} role="status">
             {copyMessage}

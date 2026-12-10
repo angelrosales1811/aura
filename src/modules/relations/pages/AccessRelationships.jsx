@@ -1,10 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { apiRequest, normalizeCollection } from "../../../services/http/apiClient";
-import { catalogServices } from "../../administration/services/catalogServices";
-import PageContainer from "../../../shared/pages/PageContainer";
+import {
+  apiRequest,
+  normalizeCollection,
+} from "../../../services/http/apiClient";
 import PageTabs from "../../../shared/components/PageTabs";
 import RelationCatalog from "../../../shared/components/RelationCatalog";
 import { useSnackbar } from "../../../shared/components/Snackbar";
+import PageContainer from "../../../shared/pages/PageContainer";
+import {
+  catalogServices,
+  getRolesForApplication,
+} from "../../administration/services/catalogServices";
 import {
   moduleResourcesService,
   roleModulesService,
@@ -15,8 +21,8 @@ import {
 const ACCESS_TABS = [
   { id: "user-roles", label: "Usuarios → Roles" },
   { id: "role-modules", label: "Rol → Módulos" },
-  { id: "role-permissions", label: "Rol → Permisos" },
   { id: "module-resources", label: "Módulos → Recursos" },
+  { id: "role-permissions", label: "Rol → Recursos → Permisos" },
 ];
 
 const LOOKUPS = {
@@ -25,18 +31,20 @@ const LOOKUPS = {
     roles: () => catalogServices.roles.getAll({ includeInactive: "true" }),
   },
   roleModules: {
-    roles: () => catalogServices.roles.getAll({ includeInactive: "true" }),
     modules: () => catalogServices.modules.getAll({ includeInactive: "true" }),
   },
   rolePermissions: {
-    roles: () => catalogServices.roles.getAll({ includeInactive: "true" }),
-    applications: () => catalogServices.applications.getAll({ includeInactive: "true" }),
-    resources: () => catalogServices.resources.getAll({ includeInactive: "true" }),
-    permissions: () => catalogServices.permissions.getAll({ includeInactive: "true" }),
+    applications: () =>
+      catalogServices.applications.getAll({ includeInactive: "true" }),
+    resources: () =>
+      catalogServices.resources.getAll({ includeInactive: "true" }),
+    permissions: () =>
+      catalogServices.permissions.getAll({ includeInactive: "true" }),
   },
   moduleResources: {
     modules: () => catalogServices.modules.getAll({ includeInactive: "true" }),
-    resources: () => catalogServices.resources.getAll({ includeInactive: "true" }),
+    resources: () =>
+      catalogServices.resources.getAll({ includeInactive: "true" }),
   },
 };
 
@@ -71,7 +79,10 @@ function useRelationLookups(lookups, errorTitle) {
 }
 
 function UserRolesCatalog() {
-  const { options, loading } = useRelationLookups(LOOKUPS.userRoles, "No se pudieron cargar usuarios y roles");
+  const { options, loading } = useRelationLookups(
+    LOOKUPS.userRoles,
+    "No se pudieron cargar usuarios y roles",
+  );
   return (
     <RelationCatalog
       relationType="user-roles"
@@ -85,13 +96,17 @@ function UserRolesCatalog() {
 }
 
 function RoleModulesCatalog() {
-  const { options, loading } = useRelationLookups(LOOKUPS.roleModules, "No se pudieron cargar roles y módulos");
+  const { options, loading } = useRelationLookups(
+    LOOKUPS.roleModules,
+    "No se pudieron cargar roles y módulos",
+  );
   return (
     <RelationCatalog
       relationType="role-modules"
       parentLabel="Rol"
-      parentOptions={options.roles ?? []}
+      parentOptions={[]}
       parentOptionsLoading={loading}
+      loadParentOptions={getRolesForApplication}
       service={roleModulesService}
       options={{ modules: options.modules ?? [] }}
     />
@@ -99,13 +114,17 @@ function RoleModulesCatalog() {
 }
 
 function RolePermissionsCatalog() {
-  const { options, loading } = useRelationLookups(LOOKUPS.rolePermissions, "No se pudieron cargar opciones de permisos");
+  const { options, loading } = useRelationLookups(
+    LOOKUPS.rolePermissions,
+    "No se pudieron cargar opciones de permisos",
+  );
   return (
     <RelationCatalog
       relationType="role-permissions"
       parentLabel="Rol"
-      parentOptions={options.roles ?? []}
+      parentOptions={[]}
       parentOptionsLoading={loading}
+      loadParentOptions={getRolesForApplication}
       service={rolePermissionsService}
       options={{
         applications: options.applications ?? [],
@@ -117,7 +136,10 @@ function RolePermissionsCatalog() {
 }
 
 function ModuleResourcesCatalog() {
-  const { options, loading } = useRelationLookups(LOOKUPS.moduleResources, "No se pudieron cargar módulos y recursos");
+  const { options, loading } = useRelationLookups(
+    LOOKUPS.moduleResources,
+    "No se pudieron cargar módulos y recursos",
+  );
   return (
     <RelationCatalog
       relationType="module-resources"
@@ -140,8 +162,11 @@ const TAB_CONTENT = {
 export default function AccessRelationships() {
   const idPrefix = useId();
   const [activeTab, setActiveTab] = useState(ACCESS_TABS[0].id);
-  const [mountedTabs, setMountedTabs] = useState(() => new Set([ACCESS_TABS[0].id]));
-  const selectedTab = ACCESS_TABS.find((tab) => tab.id === activeTab) ?? ACCESS_TABS[0];
+  const [mountedTabs, setMountedTabs] = useState(
+    () => new Set([ACCESS_TABS[0].id]),
+  );
+  const selectedTab =
+    ACCESS_TABS.find((tab) => tab.id === activeTab) ?? ACCESS_TABS[0];
 
   const selectTab = (tabId) => {
     setActiveTab(tabId);
@@ -150,6 +175,8 @@ export default function AccessRelationships() {
 
   return (
     <PageContainer
+      title="Relaciones de Accesos"
+      description="Administra las asociaciones de Roles, Módulos, Recursos y Permisos."
       tabs={
         <PageTabs
           tabs={ACCESS_TABS}

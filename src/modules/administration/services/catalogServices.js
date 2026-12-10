@@ -36,6 +36,13 @@ export const modulesService = createCatalogService("modules");
 export const resourcesService = createCatalogService("resources");
 export const permissionsService = createCatalogService("permissions");
 
+export function getRolesForApplication(applicationId) {
+  return rolesService.getAll({
+    includeInactive: "true",
+    applicationId,
+  });
+}
+
 export const catalogServices = {
   applications: applicationsService,
   roles: rolesService,

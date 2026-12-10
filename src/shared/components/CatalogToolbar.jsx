@@ -1,4 +1,4 @@
-import { Columns3, Plus, RefreshCw } from "lucide-react";
+import { Columns3, Download, Plus, RefreshCw } from "lucide-react";
 
 export default function CatalogToolbar({
   catalogType,
@@ -20,6 +20,7 @@ export default function CatalogToolbar({
   onCharacterCommit,
   loading,
   onRefresh,
+  onExport,
   onClearSort,
   onCreate,
   canCreate,
@@ -27,19 +28,88 @@ export default function CatalogToolbar({
   onReplace,
   canReplace = false,
   replaceLabel,
+  showApplicationFilter,
+  applications = [],
+  selectedApplicationId = "",
+  onApplicationChange,
+  applicationsLoading = false,
+  entityFilter,
   menuRef,
 }) {
   const filteredColumns = availableColumns.filter((column) =>
-    labelFor(catalogType, column)
+    labelFor(column)
       .toLowerCase()
       .includes(columnSearch.trim().toLowerCase()),
   );
+  const showCatalogControls =
+    !showApplicationFilter || Boolean(selectedApplicationId);
+  const showEntityFilter =
+    showApplicationFilter && Boolean(selectedApplicationId) && entityFilter;
 
   return (
     <section
-      className="catalog-toolbar"
+      className={`catalog-toolbar ${showApplicationFilter ? "catalog-toolbar--application-filter" : ""} ${showApplicationFilter && !showCatalogControls ? "catalog-toolbar--application-filter-only" : ""} ${showEntityFilter ? "catalog-toolbar--application-entity-filter" : ""}`}
       aria-label={`Controles del catalogo ${catalogType}`}
     >
+      {showApplicationFilter && (
+        <label className="catalog-toolbar__control catalog-toolbar__application">
+          <span>Aplicación</span>
+          <select
+            className="catalog-toolbar__field"
+            value={selectedApplicationId}
+            onChange={onApplicationChange}
+            disabled={applicationsLoading}
+          >
+            <option value="">Seleccione una aplicación...</option>
+            {applications.map((application) => (
+              <option key={application.id} value={application.id}>
+                {application.name ??
+                  application.external_name ??
+                  application.externalName ??
+                  application.code ??
+                  application.internal_name ??
+                  application.id}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {showCatalogControls && (
+        <>
+      {showEntityFilter && (
+        <label className="catalog-toolbar__control catalog-toolbar__entity">
+          <span>{entityFilter.label}</span>
+          <select
+            className="catalog-toolbar__field"
+            value={entityFilter.value}
+            onChange={(event) => entityFilter.onChange(event.target.value)}
+            disabled={
+              !selectedApplicationId ||
+              entityFilter.loading ||
+              entityFilter.options.length === 0
+            }
+          >
+            <option value="">
+              {entityFilter.loading
+                ? "Cargando..."
+                : entityFilter.options.length
+                  ? "Seleccione..."
+                  : `Sin ${entityFilter.label.toLowerCase()} disponibles`}
+            </option>
+            {entityFilter.options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {entityFilter.labelFor(option)}
+              </option>
+            ))}
+          </select>
+          {!entityFilter.loading && entityFilter.options.length === 0 && (
+            <span className="catalog-toolbar__empty" role="status">
+              No hay {entityFilter.label.toLowerCase()} para esta aplicación.
+            </span>
+          )}
+        </label>
+      )}
       <label className="catalog-toolbar__control catalog-toolbar__search">
         <span>Buscar</span>
         <input
@@ -72,6 +142,14 @@ export default function CatalogToolbar({
             role="group"
             aria-label="Columnas visibles"
           >
+            <div className="catalog-columns-selector__actions">
+              <button type="button" onClick={() => onVisibleColumns("all")}>
+                Todas
+              </button>
+              <button type="button" onClick={() => onVisibleColumns("reset")}>
+                Restablecer
+              </button>
+            </div>
             <input
               className="catalog-columns-selector__search"
               value={columnSearch}
@@ -97,18 +175,10 @@ export default function CatalogToolbar({
                       checked={visibleColumns.includes(column)}
                       onChange={() => onVisibleColumns(column)}
                     />
-                    <span>{labelFor(catalogType, column)}</span>
+                    <span>{labelFor(column)}</span>
                   </label>
                 ))
               )}
-            </div>
-            <div className="catalog-columns-selector__actions">
-              <button type="button" onClick={() => onVisibleColumns("all")}>
-                Todas
-              </button>
-              <button type="button" onClick={() => onVisibleColumns("reset")}>
-                Restablecer
-              </button>
             </div>
           </div>
         )}
@@ -128,7 +198,7 @@ export default function CatalogToolbar({
       </label>
 
       <label className="catalog-toolbar__control catalog-toolbar__characters">
-        <span>Caracteres por celda</span>
+        <span>Caracteres</span>
         <input
           className="catalog-toolbar__field"
           type="number"
@@ -144,11 +214,15 @@ export default function CatalogToolbar({
         />
       </label>
 
-      <div className="catalog-toolbar__control catalog-toolbar__action">
-        <span aria-hidden="true">Accion</span>
+      <div
+        className="catalog-toolbar__actions"
+        role="group"
+        aria-label="Acciones del catálogo"
+      >
         <button
-          className="catalog-refresh"
+          className="catalog-refresh tooltip catalog-icon-action"
           type="button"
+          data-tooltip="Actualizar"
           onClick={() => {
             onClearSort();
             onRefresh();
@@ -157,30 +231,30 @@ export default function CatalogToolbar({
           aria-label="Restablecer ordenamientos y actualizar tabla"
         >
           <RefreshCw size={16} aria-hidden="true" />
-          Actualizar
         </button>
-      </div>
-
-      {canCreate && (
-        <div className="catalog-toolbar__control catalog-toolbar__action">
-          <span aria-hidden="true">Accion</span>
+        <button
+          className="catalog-export-button tooltip catalog-icon-action"
+          type="button"
+          data-tooltip="Exportar a Excel"
+          onClick={onExport}
+          aria-label="Exportar tabla a Excel"
+        >
+          <Download size={16} aria-hidden="true" />
+        </button>
+        {canCreate && (
           <button
-            className="catalog-add-button"
+            className="catalog-add-button tooltip catalog-icon-action"
             type="button"
+            data-tooltip="Nuevo"
             onClick={onCreate}
             aria-label={`Crear ${canCreateLabel}`}
           >
             <Plus size={18} aria-hidden="true" />
-            Nuevo
           </button>
-        </div>
-      )}
-
-      {canReplace && (
-        <div className="catalog-toolbar__control catalog-toolbar__action">
-          <span aria-hidden="true">Accion</span>
+        )}
+        {canReplace && (
           <button
-            className="catalog-add-button"
+            className="catalog-add-button catalog-replace-action"
             type="button"
             onClick={onReplace}
             aria-label={replaceLabel ?? "Reemplazar relaciones"}
@@ -188,7 +262,9 @@ export default function CatalogToolbar({
           >
             Reemplazar
           </button>
-        </div>
+        )}
+      </div>
+        </>
       )}
     </section>
   );

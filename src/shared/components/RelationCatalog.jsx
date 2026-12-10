@@ -5,42 +5,22 @@ import StatusConfirmModal from "./StatusConfirmModal";
 import MenuItemsReplaceModal from "./MenuItemsReplaceModal";
 import { useSnackbar } from "./Snackbar";
 import { RELATION_SCHEMAS } from "../../modules/relations/config/relationSchemas";
+import { catalogServices } from "../../modules/administration/services/catalogServices";
 import { useAuthStore } from "../../services/auth/authStore";
 import { getCatalogPermissions } from "../utils/iamPermissions";
-
-function relationId(record, relationType) {
-  if (relationType === "role-permissions") return record.resourceId ?? record.resource_id ?? record.resource?.id;
-  if (relationType === "role-menus") return record.menuId ?? record.menu_id ?? record.menu?.id;
-  if (relationType === "role-modules") return record.moduleId ?? record.module_id ?? record.module?.id;
-  if (relationType === "user-roles") return record.roleId ?? record.role_id ?? record.role?.id;
-  if (relationType === "menu-elements") return record.menuItemId ?? record.menu_item_id ?? record.menuItem?.id;
-  return record.resourceId ?? record.resource_id ?? record.resource?.id;
-}
-
-function normalizeRelation(record, relationType) {
-  const id = relationId(record, relationType);
-  const display = record.menu ?? record.module ?? record.resource ?? record.permission ?? {};
-  const role = record.role ?? {};
-  const menuItem = record.menuItem ?? {};
-  return {
-    ...record,
-    id: id ?? record.id,
-    active: record.active !== false,
-    external_name: record.external_name ?? record.externalName ?? record.external_name_item ??
-      display.external_name ?? display.name ??
-      display.externalName ?? role.external_name ?? role.externalName ?? menuItem.external_name ?? menuItem.externalName,
-    internal_name: record.internal_name ?? record.internalName ?? record.internal_name_item ??
-      display.internal_name ?? display.internalName ??
-      role.internal_name ?? role.internalName ?? menuItem.internal_name ?? menuItem.internalName,
-    ...(relationType === "menu-elements"
-      ? { displayOrder: record.displayOrder ?? record.display_order }
-      : {}),
-  };
-}
+import {
+  filterOptionsByApplication,
+  getOptionApplicationId,
+} from "../utils/filterOptionsByApplication";
+import { normalizeRelationRecord } from "../utils/normalizeRelationRecord";
 
 function parentOptionLabel(option, relationType) {
   if (relationType === "user-roles") {
     return option.email ?? option.external_name ?? option.externalName ??
+      option.name ?? option.internal_name ?? option.id;
+  }
+  if (relationType === "menu-elements") {
+    return option.external_name ?? option.nombre ?? option.externalName ??
       option.name ?? option.internal_name ?? option.id;
   }
   return option.external_name ?? option.externalName ?? option.name ??
@@ -50,13 +30,17 @@ function parentOptionLabel(option, relationType) {
 export default function RelationCatalog({
   relationType,
   parentLabel,
-  parentOptions,
+  parentOptions = [],
   parentOptionsLoading = false,
+  loadParentOptions,
   service,
   options = {},
   enableReplace = false,
 }) {
   const [parentId, setParentId] = useState("");
+  const [selectedApplicationId, setSelectedApplicationId] = useState("");
+  const [applicationParentOptionsState, setApplicationParentOptionsState] =
+    useState({ applicationId: "", options: [], loading: false });
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [readVerified, setReadVerified] = useState(false);
@@ -64,10 +48,16 @@ export default function RelationCatalog({
   const [modal, setModal] = useState(null);
   const [statusRecord, setStatusRecord] = useState(null);
   const [replaceOpen, setReplaceOpen] = useState(false);
+  const [applicationOptions, setApplicationOptions] = useState(options.applications ?? []);
+  const [applicationOptionsLoading, setApplicationOptionsLoading] = useState(false);
   const snackbar = useSnackbar();
+  const snackbarRef = useRef(snackbar);
+  snackbarRef.current = snackbar;
   const profile = useAuthStore((state) => state.user);
   const schema = RELATION_SCHEMAS[relationType];
   const requestSequence = useRef(0);
+  const parentOptionsSequence = useRef(0);
+  const applicationScoped = schema.applicationScoped === true;
 
   const permissions = relationType === "module-resources"
     ? getCatalogPermissions(profile, "modules")
@@ -81,6 +71,160 @@ export default function RelationCatalog({
   const canEdit = permissions.update;
   const canStatus = permissions.status;
 
+  useEffect(() => {
+    if (relationType === "user-roles") {
+      setApplicationOptions([]);
+      setApplicationOptionsLoading(false);
+      return undefined;
+    }
+    if (Array.isArray(options.applications)) {
+      setApplicationOptions(options.applications);
+      setApplicationOptionsLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    setApplicationOptionsLoading(true);
+    catalogServices.applications.getAll({ includeInactive: "true" })
+      .then((applications) => {
+        if (active) setApplicationOptions(applications);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setApplicationOptions([]);
+          snackbarRef.current.error(
+            "No se pudieron cargar las aplicaciones",
+            requestError.message,
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setApplicationOptionsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [options.applications, relationType]);
+
+  useEffect(() => {
+    const requestId = parentOptionsSequence.current + 1;
+    parentOptionsSequence.current = requestId;
+
+    if (!applicationScoped || !selectedApplicationId || !loadParentOptions) {
+      setApplicationParentOptionsState({
+        applicationId: selectedApplicationId,
+        options: [],
+        loading: false,
+      });
+      return undefined;
+    }
+
+    let active = true;
+    setApplicationParentOptionsState({
+      applicationId: selectedApplicationId,
+      options: [],
+      loading: true,
+    });
+
+    Promise.resolve()
+      .then(() => loadParentOptions(selectedApplicationId))
+      .then((loadedOptions) => {
+        if (!active || parentOptionsSequence.current !== requestId) return;
+        setApplicationParentOptionsState({
+          applicationId: selectedApplicationId,
+          options: Array.isArray(loadedOptions) ? loadedOptions : [],
+          loading: false,
+        });
+      })
+      .catch((requestError) => {
+        if (!active || parentOptionsSequence.current !== requestId) return;
+        setApplicationParentOptionsState({
+          applicationId: selectedApplicationId,
+          options: [],
+          loading: false,
+        });
+        snackbarRef.current.error(
+          `No se pudieron cargar ${parentLabel.toLowerCase()}`,
+          requestError.message,
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    applicationScoped,
+    loadParentOptions,
+    parentLabel,
+    selectedApplicationId,
+  ]);
+
+  const scopedParentOptions = useMemo(() => {
+    if (!applicationScoped || !selectedApplicationId) return [];
+    if (loadParentOptions) {
+      return applicationParentOptionsState.applicationId === selectedApplicationId
+        ? filterOptionsByApplication(
+            applicationParentOptionsState.options,
+            selectedApplicationId,
+          )
+        : [];
+    }
+    return filterOptionsByApplication(parentOptions, selectedApplicationId);
+  }, [
+    applicationParentOptionsState,
+    applicationScoped,
+    loadParentOptions,
+    parentOptions,
+    selectedApplicationId,
+  ]);
+  const scopedParentOptionsLoading =
+    parentOptionsLoading ||
+    (applicationScoped &&
+      Boolean(selectedApplicationId) &&
+      (applicationParentOptionsState.applicationId !== selectedApplicationId ||
+        applicationParentOptionsState.loading));
+
+  useEffect(() => {
+    if (
+      !applicationScoped ||
+      !selectedApplicationId ||
+      scopedParentOptionsLoading ||
+      parentId ||
+      scopedParentOptions.length !== 1
+    ) return;
+    const [onlyOption] = scopedParentOptions;
+    if (onlyOption?.id) {
+      setLoading(true);
+      setParentId(onlyOption.id);
+    }
+  }, [
+    applicationScoped,
+    parentId,
+    scopedParentOptions,
+    scopedParentOptionsLoading,
+    selectedApplicationId,
+  ]);
+
+  const handleApplicationSelectionChange = (nextApplicationId) => {
+    requestSequence.current += 1;
+    parentOptionsSequence.current += 1;
+    setSelectedApplicationId(nextApplicationId);
+    setParentId("");
+    setRecords([]);
+    setLoading(false);
+    setModal(null);
+    setStatusRecord(null);
+    setReadVerified(false);
+  };
+
+  const handleParentSelectionChange = (nextParentId) => {
+    requestSequence.current += 1;
+    setParentId(nextParentId);
+    setRecords([]);
+    setLoading(Boolean(nextParentId));
+    setModal(null);
+    setStatusRecord(null);
+  };
+
   const refresh = useCallback(async () => {
     if (!parentId) {
       setRecords([]);
@@ -93,7 +237,11 @@ export default function RelationCatalog({
     try {
       const data = await service.getAll(parentId);
       if (requestSequence.current !== requestId) return false;
-      setRecords(Array.isArray(data) ? data.map((record) => normalizeRelation(record, relationType)) : []);
+      setRecords(
+        Array.isArray(data)
+          ? data.map((record) => normalizeRelationRecord(record, relationType))
+          : [],
+      );
       if (relationType === "menu-elements") setReadVerified(true);
       return true;
     } catch (requestError) {
@@ -122,40 +270,71 @@ export default function RelationCatalog({
     () => records.filter((record) => record.active).map((record) => record.id).filter(Boolean),
     [records],
   );
-  const menuItemIds = useMemo(
-    () => new Set(records.filter((record) => record.active).map((record) => record.menuItemId ?? record.menu_item_id ?? record.id)),
-    [records],
+  const effectiveParentOptions = applicationScoped
+    ? scopedParentOptions
+    : parentOptions;
+  const selectedParent = effectiveParentOptions.find(
+    (option) => option.id === parentId,
   );
+  const applicationScopeId =
+    getOptionApplicationId(selectedParent) ?? selectedApplicationId;
   const replacementMenuItems = useMemo(() => {
-    const selectedParent = parentOptions.find((option) => option.id === parentId);
-    const parentApplicationId = selectedParent?.applicationId ?? selectedParent?.application_id;
+    const parentApplicationId = getOptionApplicationId(selectedParent);
     const currentIds = new Set(records.map((record) => record.menuItemId ?? record.menu_item_id ?? record.id));
     return (options.menuItems ?? []).filter((item) => {
+      if (
+        parentApplicationId &&
+        String(getOptionApplicationId(item) ?? "") !==
+          String(parentApplicationId)
+      ) return false;
       if (currentIds.has(item.id)) return true;
       if (item.active === false) return false;
-      if (!parentApplicationId) return true;
-      const itemApplicationId = item.applicationId ?? item.application_id;
-      return !itemApplicationId || itemApplicationId === parentApplicationId;
+      return true;
     });
-  }, [options.menuItems, parentId, parentOptions, records]);
+  }, [options.menuItems, parentId, parentOptions, records, selectedParent]);
   const editorOptions = useMemo(() => {
-    if (modal?.mode !== "create" || !["role-menus", "menu-elements"].includes(relationType)) {
-      return options;
+    const parentApplicationId =
+      getOptionApplicationId(selectedParent) ?? selectedApplicationId;
+    const applicationOptionKeys = {
+      "role-permissions": ["resources"],
+      "role-menus": ["menus"],
+      "role-modules": ["modules"],
+      "module-resources": ["resources"],
+      "menu-elements": ["menuItems"],
+    }[relationType] ?? [];
+    const scopedOptions = { ...options };
+
+    if (applicationScoped && parentApplicationId) {
+      for (const key of applicationOptionKeys) {
+        scopedOptions[key] = filterOptionsByApplication(
+          options[key],
+          parentApplicationId,
+        );
+      }
+      if (relationType === "role-permissions") {
+        scopedOptions.applications = applicationOptions.filter(
+          (application) =>
+            String(application.id) === String(parentApplicationId),
+        );
+      }
     }
-    const optionKey = relationType === "role-menus" ? "menus" : "menuItems";
-    const associatedIds = relationType === "role-menus" ? new Set(activeIds) : menuItemIds;
-    const selectedParent = parentOptions.find((option) => option.id === parentId);
-    const parentApplicationId = selectedParent?.applicationId ?? selectedParent?.application_id;
-    return {
-      ...options,
-      [optionKey]: (options[optionKey] ?? []).filter((option) => {
-        if (associatedIds.has(option.id) || option.active === false) return false;
-        if (relationType !== "menu-elements" || !parentApplicationId) return true;
-        const optionApplicationId = option.applicationId ?? option.application_id;
-        return !optionApplicationId || optionApplicationId === parentApplicationId;
-      }),
-    };
-  }, [activeIds, menuItemIds, modal?.mode, options, parentId, parentOptions, relationType]);
+
+    if (modal?.mode === "create" && relationType === "role-menus") {
+      scopedOptions.menus = (scopedOptions.menus ?? []).filter(
+        (option) => !activeIds.includes(option.id) && option.active !== false,
+      );
+    }
+    return scopedOptions;
+  }, [
+    activeIds,
+    applicationOptions,
+    applicationScoped,
+    modal?.mode,
+    options,
+    relationType,
+    selectedApplicationId,
+    selectedParent,
+  ]);
 
   const submitCreate = async (values) => {
     let payload;
@@ -252,15 +431,32 @@ export default function RelationCatalog({
     }
   };
 
+  const entityFilter = applicationScoped
+    ? {
+        label: parentLabel,
+        options: scopedParentOptions,
+        value: parentId,
+        loading: scopedParentOptionsLoading,
+        onChange: handleParentSelectionChange,
+        labelFor: (option) => parentOptionLabel(option, relationType),
+      }
+    : undefined;
+  const shouldRenderTable = applicationScoped
+    ? canRead
+    : Boolean(parentId && canRead);
+
   return (
     <div className="catalog-page">
+      {!applicationScoped && (
       <div className="catalog-toolbar">
         <label className="catalog-toolbar__control catalog-toolbar__search">
           <span>{parentLabel}</span>
           <select
             className="catalog-toolbar__field"
             value={parentId}
-            onChange={(event) => setParentId(event.target.value)}
+            onChange={(event) =>
+              handleParentSelectionChange(event.target.value)
+            }
             disabled={parentOptionsLoading}
           >
             <option value="">Seleccione...</option>
@@ -272,30 +468,46 @@ export default function RelationCatalog({
           </select>
         </label>
       </div>
+      )}
 
-      {parentId && canRead ? (
+      {shouldRenderTable ? (
         <CatalogTable
-          data={records}
+          data={parentId ? records : []}
           catalogType={relationType}
+          applications={applicationOptions}
+          applicationsLoading={applicationOptionsLoading}
+          applicationScopeId={applicationScopeId}
+          selectedApplicationId={
+            applicationScoped ? selectedApplicationId : undefined
+          }
+          onApplicationSelectionChange={
+            applicationScoped
+              ? handleApplicationSelectionChange
+              : undefined
+          }
+          entityFilter={entityFilter}
           loading={loading}
           onView={(record) => setModal({ mode: "view", record })}
           onEdit={(record) => setModal({ mode: "edit", record })}
           onStatus={(record) => setStatusRecord(record)}
           canEdit={canEdit}
           canStatus={canStatus}
-          onRefresh={() => refresh().then((success) => {
-            if (success) snackbar.info("Tabla actualizada", "Las relaciones se cargaron correctamente.");
-          })}
+          onRefresh={() => {
+            if (!parentId) return;
+            refresh().then((success) => {
+              if (success) snackbar.info("Tabla actualizada", "Las relaciones se cargaron correctamente.");
+            });
+          }}
           onCreate={() => setModal({ mode: "create", record: null })}
-          canCreate={canCreate}
+          canCreate={canCreate && Boolean(parentId)}
           createLabel={schema.label}
           onReplace={() => setReplaceOpen(true)}
-          canReplace={enableReplace && canEdit}
+          canReplace={enableReplace && canEdit && Boolean(parentId)}
           replaceLabel="Reemplazar elementos del menú"
         />
       ) : (
         <div className="empty-state" role="status">
-          <strong>{parentId ? "Sin acceso de consulta" : "Seleccione una entidad"}</strong>
+          <strong>Sin acceso de consulta</strong>
         </div>
       )}
 
