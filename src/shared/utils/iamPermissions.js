@@ -4,6 +4,8 @@ export const CATALOG_PERMISSION_RESOURCES = {
   modules: "resource_iam_modules",
   resources: "resource_iam_resources",
   permissions: "resource_iam_permissions",
+  users: "resource_iam_users",
+  navigation: "resource_iam_navigation",
 };
 
 function getPermissionCodes(profile, resource) {

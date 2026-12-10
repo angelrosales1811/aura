@@ -756,7 +756,26 @@
         ],
         "responses": {
           "200": {
-            "description": "Permisos obtenidos correctamente"
+            "description": "Permisos obtenidos correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": [
+                    {
+                      "id": "550e8400-e29b-41d4-a716-446655440000",
+                      "role_id": "550e8400-e29b-41d4-a716-446655440001",
+                      "resource_id": "550e8400-e29b-41d4-a716-446655440002",
+                      "permission_id": "550e8400-e29b-41d4-a716-446655440003",
+                      "active": true,
+                      "resource_internal_name": "resource_iam_users",
+                      "resource_external_name": "Usuarios",
+                      "permission_internal_name": "READ",
+                      "permission_code": "444"
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -910,7 +929,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Asignaciones de menú del rol."
+            "description": "Asignaciones de menú del rol, incluyendo internal_name y external_name del menú."
           }
         },
         "security": [
@@ -1123,7 +1142,7 @@
     },
     "/api/v1/roles/{id}/modules": {
       "get": {
-        "description": "\n      Obtiene todos los módulos asignados al rol.\n\n      Tabla relacionada:\n\n      public.role_modules\n\n      Filtros soportados:\n\n      GET ?active=true\n      Retorna relaciones activas.\n\n      GET ?active=false\n      Retorna relaciones inactivas.\n\n      GET ?includeInactive=true\n      Retorna activas e inactivas.\n      ",
+        "description": "\n      Obtiene todos los módulos asignados al rol.\n\n      Tabla relacionada:\n\n      public.role_modules\n\n      Filtros soportados:\n\n      GET ?active=true\n      Retorna relaciones activas.\n\n      GET ?active=false\n      Retorna relaciones inactivas.\n\n      GET ?includeInactive=true\n      Retorna activas e inactivas.\n\n      Cada asignación incluye internal_name y external_name del módulo.\n      ",
         "operationId": "RolesController_getRoleModules",
         "parameters": [
           {
@@ -1169,7 +1188,7 @@
         },
         "responses": {
           "200": {
-            "description": "Módulos obtenidos correctamente"
+            "description": "Módulos obtenidos correctamente; cada asignación incluye internal_name y external_name del módulo."
           },
           "400": {
             "description": "El identificador o el cuerpo no son válidos."
@@ -2564,28 +2583,26 @@
         ]
       }
     },
-    "/api/v1/navigation/menus/{menuId}/items": {
+    "/api/v1/navigation/menu-menu-items": {
       "post": {
         "description": "Crea o reactiva la asociación independiente del Menu Item. El orden pertenece a esta relación.",
         "operationId": "NavigationController_createMenuMenuItem",
-        "parameters": [
-          {
-            "name": "menuId",
-            "required": true,
-            "in": "path",
-            "description": "UUID del menú",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateMenuMenuItemDto"
+              },
+              "examples": {
+                "association": {
+                  "summary": "Asociar un elemento existente",
+                  "value": {
+                    "menu_id": "550e8400-e29b-41d4-a716-446655440000",
+                    "menu_item_id": "550e8400-e29b-41d4-a716-446655440001"
+                  }
+                }
               }
             }
           }
@@ -2597,6 +2614,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MenuMenuItemResponseDto"
+                },
+                "example": {
+                  "id": "550e8400-e29b-41d4-a716-446655440002",
+                  "menuId": "550e8400-e29b-41d4-a716-446655440000",
+                  "menuItemId": "550e8400-e29b-41d4-a716-446655440001",
+                  "applicationId": "550e8400-e29b-41d4-a716-446655440003",
+                  "description": "ADMIN/menu_item_portfolio_e_home",
+                  "displayOrder": 0,
+                  "active": true
                 }
               }
             }
@@ -2609,54 +2635,6 @@
           }
         },
         "summary": "Asociar un Menu Item a un menú",
-        "tags": [
-          "Navigation"
-        ]
-      },
-      "put": {
-        "description": "La operación es transaccional, conserva asociaciones desactivadas y valida que RoleMenus activos sigan teniendo un elemento visible.",
-        "operationId": "NavigationController_replaceMenuMenuItems",
-        "parameters": [
-          {
-            "name": "menuId",
-            "required": true,
-            "in": "path",
-            "description": "UUID del menú",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReplaceMenuMenuItemsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MenuMenuItemResponseDto"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Lista duplicada, orden ocupado o menú sin elementos visibles"
-          }
-        },
-        "summary": "Reemplazar las asociaciones de elementos de un menú",
         "tags": [
           "Navigation"
         ]
@@ -2855,9 +2833,59 @@
         ]
       }
     },
+    "/api/v1/navigation/menus/{menuId}/items": {
+      "put": {
+        "description": "La operación es transaccional, conserva asociaciones desactivadas y valida que RoleMenus activos sigan teniendo un elemento visible.",
+        "operationId": "NavigationController_replaceMenuMenuItems",
+        "parameters": [
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "description": "UUID del menú",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceMenuMenuItemsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuMenuItemResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lista duplicada, orden ocupado o menú sin elementos visibles"
+          }
+        },
+        "summary": "Reemplazar las asociaciones de elementos de un menú",
+        "tags": [
+          "Navigation"
+        ]
+      }
+    },
     "/api/v1/navigation/menu-items": {
       "post": {
-        "description": "Crea un Menu Item sin asociarlo a un menú ni asignarle un orden. Use POST /navigation/menus/:menuId/items para crear la asociación.",
+        "description": "Crea un Menu Item independiente. La asociación con un menú se crea después mediante POST /navigation/menu-menu-items.",
         "operationId": "NavigationController_createMenuItem",
         "parameters": [],
         "requestBody": {
@@ -2872,7 +2900,24 @@
         },
         "responses": {
           "201": {
-            "description": "Menu Item creado correctamente"
+            "description": "Menu Item creado correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuItemResponseDto"
+                },
+                "example": {
+                  "id": "550e8400-e29b-41d4-a716-446655440001",
+                  "internalName": "menu_item_portfolio_e_home",
+                  "externalName": "Inicio",
+                  "route": "/",
+                  "icon": "home",
+                  "active": true,
+                  "moduleId": "550e8400-e29b-41d4-a716-446655440002",
+                  "applicationId": "550e8400-e29b-41d4-a716-446655440003"
+                }
+              }
+            }
           },
           "404": {
             "description": "Módulo no encontrado o inactivo"
@@ -2885,10 +2930,76 @@
         "tags": [
           "Navigation"
         ]
+      },
+      "get": {
+        "description": "\n      Por defecto retorna únicamente registros activos.\n\n      Filtros disponibles:\n      - active=true: retorna activos.\n      - active=false: retorna inactivos.\n      - includeInactive=true: retorna activos e inactivos.\n      - applicationId: filtra por aplicación.\n      - search: busca por nombre interno o visible.\n    ",
+        "operationId": "NavigationController_findAllMenuItems",
+        "parameters": [
+          {
+            "name": "active",
+            "required": false,
+            "in": "query",
+            "description": "Filtra registros por estado lógico.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeInactive",
+            "required": false,
+            "in": "query",
+            "description": "Incluye activos e inactivos.",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "applicationId",
+            "required": false,
+            "in": "query",
+            "description": "Filtra Menu Items por su aplicación propietaria.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nombre interno o visible del Menu Item.",
+            "schema": {
+              "example": "inicio",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado completo de Menu Items obtenido correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuItemResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Listar Menu Items",
+        "tags": [
+          "Navigation"
+        ]
       }
     },
     "/api/v1/navigation/menus/{id}/items": {
       "get": {
+        "description": "Cada Menu Item incluye internal_name_item y external_name_item para distinguir sus nombres de los del menú.",
         "operationId": "NavigationController_findMenuItems",
         "parameters": [
           {
@@ -2902,7 +3013,17 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuItemWithNamesResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Listar items del menú",
@@ -2927,7 +3048,14 @@
         ],
         "responses": {
           "200": {
-            "description": "menúItem encontrado"
+            "description": "menúItem encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuItemResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2958,7 +3086,14 @@
         },
         "responses": {
           "200": {
-            "description": "Menu Item actualizado"
+            "description": "Menu Item actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuItemResponseDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "El módulo/aplicación no coincide o el internal_name ya existe"
@@ -3006,7 +3141,14 @@
         },
         "responses": {
           "200": {
-            "description": "Orden actualizado correctamente"
+            "description": "Orden actualizado correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuMenuItemResponseDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "Ya existe una asociación activa con ese displayOrder"
@@ -3045,7 +3187,14 @@
         },
         "responses": {
           "200": {
-            "description": "Estado actualizado correctamente"
+            "description": "Estado actualizado correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuItemResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Actualizar estado de Menu Item",
@@ -3356,12 +3505,43 @@
         ]
       },
       "get": {
-        "description": "\n    Obtiene el listado de usuarios registrados.\n\n    Utilizado para:\n\n    - Administración IAM\n    - Asignación de Roles\n    - Auditoría\n    - Gestión de Accesos\n\n    Permiso requerido:\n\n    IAM / USERS / 444\n    ",
+        "description": "\n    Obtiene el listado de usuarios registrados.\n\n    Por defecto retorna únicamente usuarios activos.\n\n    Filtros disponibles:\n\n    GET ?active=true\n    GET ?active=false\n    GET ?includeInactive=true\n    GET ?search=\u003Ccorreo o nombre\u003E\n\n    Utilizado para:\n\n    - Administración IAM\n    - Asignación de Roles\n    - Auditoría\n    - Gestión de Accesos\n\n    Permiso requerido:\n\n    IAM / USERS / 444\n    ",
         "operationId": "UsersController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "active",
+            "required": false,
+            "in": "query",
+            "description": "Filtra registros por estado lógico.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeInactive",
+            "required": false,
+            "in": "query",
+            "description": "Incluye activos e inactivos.",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por correo electrónico o nombre completo.",
+            "schema": {
+              "example": "usuario@example.com",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Listado de usuarios obtenido correctamente"
+            "description": "Listado de usuarios obtenido correctamente. Cada registro incluye todas las columnas de user_profiles."
           },
           "403": {
             "description": "Permisos insuficientes"
@@ -3411,7 +3591,9 @@
                         "id": "e1f5e4e2-1111-2222-3333-444444444444",
                         "user_id": "abc97121-c050-4bbe-a6e1-b39ccb68da0b",
                         "role_id": "676ba779-7c0e-406e-bfbf-ddacee9a769c",
-                        "active": true
+                        "active": true,
+                        "internal_name": "IAM_ADMIN",
+                        "external_name": "Administrador"
                       }
                     ]
                   }
@@ -3687,7 +3869,9 @@
                       "id": "e1f5e4e2-5555-6666-7777-888888888888",
                       "user_id": "abc97121-c050-4bbe-a6e1-b39ccb68da0b",
                       "role_id": "12a8262a-4a6a-46cd-b602-790b05c7009b",
-                      "active": true
+                      "active": true,
+                      "internal_name": "IAM_AUDITOR",
+                      "external_name": "Auditor"
                     }
                   ]
                 }
@@ -4439,7 +4623,7 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Recursos obtenidos correctamente; cada asignación incluye internal_name y external_name del recurso."
           }
         },
         "security": [
@@ -7833,21 +8017,28 @@
       "CreateMenuMenuItemDto": {
         "type": "object",
         "properties": {
+          "menu_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID del menú",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
           "menu_item_id": {
             "type": "string",
             "format": "uuid",
-            "description": "UUID del elemento que se asociará al menú"
+            "description": "UUID del elemento que se asociará al menú",
+            "example": "550e8400-e29b-41d4-a716-446655440001"
           },
           "display_order": {
             "type": "number",
             "example": 1,
             "minimum": 0,
-            "description": "Orden de visualización dentro del menú"
+            "description": "Orden dentro del menú; si se omite, se asigna al final"
           }
         },
         "required": [
-          "menu_item_id",
-          "display_order"
+          "menu_id",
+          "menu_item_id"
         ]
       },
       "MenuMenuItemResponseDto": {
@@ -8016,6 +8207,164 @@
           "internal_name",
           "external_name",
           "application_id"
+        ]
+      },
+      "MenuItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "internalName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "externalName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "route": {
+            "type": "object",
+            "nullable": true
+          },
+          "icon": {
+            "type": "object",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "moduleId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_by": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_by": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ip_creation": {
+            "type": "object",
+            "maxLength": 45,
+            "nullable": true
+          },
+          "ip_update": {
+            "type": "object",
+            "maxLength": 45,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "internalName",
+          "externalName",
+          "active",
+          "applicationId"
+        ]
+      },
+      "MenuItemWithNamesResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "internalName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "externalName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "route": {
+            "type": "object",
+            "nullable": true
+          },
+          "icon": {
+            "type": "object",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "moduleId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_by": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_by": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ip_creation": {
+            "type": "object",
+            "maxLength": 45,
+            "nullable": true
+          },
+          "ip_update": {
+            "type": "object",
+            "maxLength": 45,
+            "nullable": true
+          },
+          "internal_name_item": {
+            "type": "string",
+            "description": "Nombre interno del Menu Item."
+          },
+          "external_name_item": {
+            "type": "string",
+            "description": "Nombre visible del Menu Item."
+          }
+        },
+        "required": [
+          "id",
+          "internalName",
+          "externalName",
+          "active",
+          "applicationId",
+          "internal_name_item",
+          "external_name_item"
         ]
       },
       "UpdateMenuItemDto": {

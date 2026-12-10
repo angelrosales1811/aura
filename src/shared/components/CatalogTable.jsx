@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { CATALOG_SCHEMAS } from "../../modules/administration/config/catalogSchemas";
+import { RELATION_SCHEMAS } from "../../modules/relations/config/relationSchemas";
 import CellValueModal from "./CellValueModal";
 import CatalogToolbar from "./CatalogToolbar";
 
@@ -17,7 +18,8 @@ function isRecord(value) {
 }
 
 function labelFor(catalogType, column) {
-  const field = CATALOG_SCHEMAS[catalogType]?.fields?.[column];
+  const field = CATALOG_SCHEMAS[catalogType]?.fields?.[column] ??
+    RELATION_SCHEMAS[catalogType]?.fields?.[column];
   if (field?.label) return field.label;
   return column
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -118,6 +120,9 @@ export default function CatalogTable({
   onCreate,
   canCreate = false,
   createLabel,
+  onReplace,
+  canReplace = false,
+  replaceLabel,
 }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -151,6 +156,12 @@ export default function CatalogTable({
       modules: ["internal_name", "external_name", "description", "active"],
       resources: ["internal_name", "external_name", "description", "active"],
       permissions: ["internal_name", "external_name", "description", "active"],
+      "role-permissions": ["external_name", "internal_name", "active"],
+      "role-menus": ["external_name", "internal_name", "active"],
+      "role-modules": ["external_name", "internal_name", "active"],
+      "module-resources": ["external_name", "internal_name", "active"],
+      "user-roles": ["external_name", "internal_name", "active"],
+      "menu-elements": ["external_name", "displayOrder", "description", "active"],
     }[catalogType] ?? [];
     const existingDefaults = mapped.filter((column) => availableColumns.includes(column));
     return existingDefaults.length ? existingDefaults : availableColumns.slice(0, 4);
@@ -334,6 +345,9 @@ export default function CatalogTable({
         onCreate={() => onCreate?.()}
         canCreate={canCreate}
         canCreateLabel={createLabel}
+        onReplace={onReplace}
+        canReplace={canReplace}
+        replaceLabel={replaceLabel}
         menuRef={columnsMenuRef}
       />
 

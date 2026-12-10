@@ -24,14 +24,7 @@ import {
   UserSessions,
 } from "../modules/users";
 
-import {
-  MenuAndElements,
-  ModuleAndResources,
-  RoleAndMenus,
-  RoleAndModules,
-  RoleAndPermissions,
-  UserAndRoles,
-} from "../modules/relations";
+import { AccessRelationships, MenusRelationships } from "../modules/relations";
 
 export const router = createBrowserRouter([
   {
@@ -94,28 +87,12 @@ export const router = createBrowserRouter([
         element: <Permissions />,
       },
       {
-        path: "/relaciones/usuario_roles",
-        element: <UserAndRoles />,
+        path: "/relaciones/accesos",
+        element: <AccessRelationships />,
       },
       {
-        path: "/relaciones/rol_modulos",
-        element: <RoleAndModules />,
-      },
-      {
-        path: "/relaciones/rol_permisos",
-        element: <RoleAndPermissions />,
-      },
-      {
-        path: "/relaciones/rol_menus",
-        element: <RoleAndMenus />,
-      },
-      {
-        path: "/relaciones/modulo_recursos",
-        element: <ModuleAndResources />,
-      },
-      {
-        path: "/relaciones/menu_elementos",
-        element: <MenuAndElements />,
+        path: "/relaciones/menus",
+        element: <MenusRelationships />,
       },
       {
         path: "/coming-soon",

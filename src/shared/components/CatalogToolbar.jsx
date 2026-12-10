@@ -24,6 +24,9 @@ export default function CatalogToolbar({
   onCreate,
   canCreate,
   canCreateLabel,
+  onReplace,
+  canReplace = false,
+  replaceLabel,
   menuRef,
 }) {
   const filteredColumns = availableColumns.filter((column) =>
@@ -169,6 +172,21 @@ export default function CatalogToolbar({
           >
             <Plus size={18} aria-hidden="true" />
             Nuevo
+          </button>
+        </div>
+      )}
+
+      {canReplace && (
+        <div className="catalog-toolbar__control catalog-toolbar__action">
+          <span aria-hidden="true">Accion</span>
+          <button
+            className="catalog-add-button"
+            type="button"
+            onClick={onReplace}
+            aria-label={replaceLabel ?? "Reemplazar relaciones"}
+            disabled={loading}
+          >
+            Reemplazar
           </button>
         </div>
       )}
