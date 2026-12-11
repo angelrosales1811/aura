@@ -1,4 +1,4 @@
-import { Columns3, Download, Plus, RefreshCw } from "lucide-react";
+import { Columns3, Download, Link2, Plus, RefreshCw } from "lucide-react";
 
 export default function CatalogToolbar({
   catalogType,
@@ -25,6 +25,7 @@ export default function CatalogToolbar({
   onCreate,
   canCreate,
   canCreateLabel,
+  createAction = "create",
   onReplace,
   canReplace = false,
   replaceLabel,
@@ -245,11 +246,19 @@ export default function CatalogToolbar({
           <button
             className="catalog-add-button tooltip catalog-icon-action"
             type="button"
-            data-tooltip="Nuevo"
+            data-tooltip={createAction === "associate" ? "Asociar" : "Nuevo"}
             onClick={onCreate}
-            aria-label={`Crear ${canCreateLabel}`}
+            aria-label={
+              createAction === "associate"
+                ? `Asociar ${canCreateLabel}`
+                : `Crear ${canCreateLabel}`
+            }
           >
-            <Plus size={18} aria-hidden="true" />
+            {createAction === "associate" ? (
+              <Link2 size={18} aria-hidden="true" />
+            ) : (
+              <Plus size={18} aria-hidden="true" />
+            )}
           </button>
         )}
         {canReplace && (

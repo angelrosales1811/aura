@@ -501,6 +501,7 @@ export default function RelationCatalog({
           onCreate={() => setModal({ mode: "create", record: null })}
           canCreate={canCreate && Boolean(parentId)}
           createLabel={schema.label}
+          createAction="associate"
           onReplace={() => setReplaceOpen(true)}
           canReplace={enableReplace && canEdit && Boolean(parentId)}
           replaceLabel="Reemplazar elementos del menú"
@@ -516,6 +517,7 @@ export default function RelationCatalog({
           isOpen
           mode={modal.mode}
           schema={schema}
+          parentLabel={parentLabel}
           record={modal.record}
           options={editorOptions}
           selectedIds={activeIds}

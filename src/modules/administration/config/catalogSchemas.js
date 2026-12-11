@@ -45,13 +45,13 @@ export const CATALOG_SCHEMAS = {
     label: "Recurso",
     createFields: ["internal_name", "external_name", "description", "application_id", "module_ids"],
     editFields: ["internal_name", "external_name", "description", "application_id", "module_ids"],
-    required: ["internal_name", "external_name", "application_id", "module_ids"],
+    required: ["internal_name", "external_name", "application_id"],
     fields: {
       internal_name: { label: "Nombre interno", type: "text" },
       external_name: { label: "Nombre visible", type: "text" },
       description: { label: "Descripcion", type: "textarea" },
       application_id: { label: "Aplicacion", type: "select", optionsSource: "applications" },
-      module_ids: { label: "Modulos", type: "multiselect", optionsSource: "modules" },
+      module_ids: { label: "Modulo", type: "select", optionsSource: "modules" },
     },
   },
   permissions: {
@@ -93,10 +93,8 @@ export function validateCatalogPayload(catalogType, payload, mode) {
     }
   }
 
-  if (Array.isArray(payload.module_ids)) {
-    if (payload.module_ids.some((id) => !uuidPattern.test(id))) {
-      errors.module_ids = "Todos los modulos deben tener un UUID valido.";
-    }
+  if (payload.module_ids && !uuidPattern.test(payload.module_ids)) {
+    errors.module_ids = "Debe seleccionar un modulo valido.";
   }
 
   return errors;

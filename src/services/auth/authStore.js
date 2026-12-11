@@ -8,6 +8,7 @@ export const useAuthStore = create(
       token: null,
       isAuthenticated: false,
       refreshToken: null,
+      sessionStatus: "checking",
 
       setAuth: ({ user, token, refreshToken }) =>
         set({
@@ -15,9 +16,12 @@ export const useAuthStore = create(
           token,
           refreshToken,
           isAuthenticated: true,
+          sessionStatus: "authenticated",
         }),
 
       setUser: (user) => set({ user }),
+
+      setSessionStatus: (sessionStatus) => set({ sessionStatus }),
 
       logout: () =>
         set({
@@ -25,10 +29,22 @@ export const useAuthStore = create(
           token: null,
           refreshToken: null,
           isAuthenticated: false,
+          sessionStatus: "unauthenticated",
         }),
     }),
     {
       name: "portfolio-auth",
+      partialize: ({ user, token, refreshToken }) => ({
+        user,
+        token,
+        refreshToken,
+      }),
+      merge: (persisted, current) => ({
+        ...current,
+        ...persisted,
+        isAuthenticated: false,
+        sessionStatus: "checking",
+      }),
     },
   ),
 );

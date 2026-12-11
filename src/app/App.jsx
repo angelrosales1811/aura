@@ -3,18 +3,26 @@ import { router } from "../router";
 
 import { useEffect, useRef } from "react";
 
-import { getMyProfile } from "../modules/auth/authService";
+import {
+  getMyProfile,
+  refreshToken as refreshAuthToken,
+} from "../modules/auth/authService";
 import { useAuthStore } from "../services/auth/authStore";
 
 import { getMyMenu } from "../services/menu/menuService";
 import { useMenuStore } from "../services/menu/menuStore";
 
 export default function App() {
-  const setUser = useAuthStore((state) => state.setUser);
+  const setAuth = useAuthStore((state) => state.setAuth);
+  const logout = useAuthStore((state) => state.logout);
+  const setSessionStatus = useAuthStore(
+    (state) => state.setSessionStatus,
+  );
   const setMenus = useMenuStore((state) => state.setMenus);
   const clearMenus = useMenuStore((state) => state.clearMenus);
 
   const token = useAuthStore((state) => state.token);
+  const refreshToken = useAuthStore((state) => state.refreshToken);
 
   const backgroundRef = useRef(null);
 
@@ -44,7 +52,7 @@ export default function App() {
     let active = true;
 
     if (!token) {
-      setUser(null);
+      logout();
       clearMenus();
 
       return () => {
@@ -52,21 +60,56 @@ export default function App() {
       };
     }
 
+    setSessionStatus("checking");
     clearMenus();
 
     async function bootstrap() {
-      try {
-        const profile = await getMyProfile(token);
-        if (!active) return;
-        setUser(profile);
+      let activeToken = token;
+      let activeRefreshToken = refreshToken;
+      let profile;
 
-        const menu = await getMyMenu(token);
+      try {
+        try {
+          profile = await getMyProfile(activeToken);
+        } catch (error) {
+          if (!refreshToken) {
+            throw error;
+          }
+
+          const refreshedAuth = await refreshAuthToken(refreshToken);
+          activeToken = refreshedAuth.accessToken ?? refreshedAuth.token;
+          activeRefreshToken =
+            refreshedAuth.refreshToken ?? activeRefreshToken;
+
+          if (!activeToken) {
+            throw new Error("El servidor no devolvió un token válido");
+          }
+
+          profile = await getMyProfile(activeToken);
+        }
+
         if (!active) return;
-        setMenus(menu);
+
+        setAuth({
+          user: profile,
+          token: activeToken,
+          refreshToken: activeRefreshToken,
+        });
+
+        try {
+          const menu = await getMyMenu(activeToken);
+          if (!active) return;
+          setMenus(menu);
+        } catch (error) {
+          if (!active) return;
+          console.error("[MENU]", error);
+          clearMenus();
+        }
       } catch (error) {
         if (!active) return;
-        console.error(error);
+        console.error("[SESSION]", error);
         clearMenus();
+        logout();
       }
     }
 
@@ -75,7 +118,15 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [token, setUser, setMenus, clearMenus]);
+  }, [
+    token,
+    refreshToken,
+    setAuth,
+    logout,
+    setSessionStatus,
+    setMenus,
+    clearMenus,
+  ]);
 
   return (
     <>

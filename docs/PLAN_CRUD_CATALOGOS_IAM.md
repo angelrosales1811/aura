@@ -50,10 +50,10 @@ Todos los cambios de estado usan exclusivamente `PATCH {active}`. No se usa DELE
 | Applications | `code`, `name` obligatorios; opcionales `description`, `icon`, `route` | `code`, `name`, `description`, `icon`, `route` |
 | Roles | `applicationId`, `internal_name`, `external_name`; opcional `description` | `applicationId`, `internal_name`, `external_name`, `description`. `applicationId` se conserva sin cambios |
 | Modules | `internal_name`, `external_name`, `application_id` obligatorios; opcionales `route`, `icon`, `display_order` | Mismos campos editables |
-| Resources | `internal_name`, `external_name`, `application_id`, `module_ids` obligatorios; opcional `description` | Misimos campos permitidos |
+| Resources | `internal_name`, `external_name`, `application_id`, `module_ids` obligatorios; opcional `description`. La interfaz permite seleccionar un módulo o ninguna asociación | Misimos campos permitidos |
 | Permissions | `internal_name`, `external_name`, `permission_code` obligatorios; opcional `description` | Misimos campos permitidos |
 
-`permission_code` se mantiene como string y se valida con exactamente tres caracteres. `module_ids` se mantiene como arreglo de UUID.
+`permission_code` se mantiene como string y se valida con exactamente tres caracteres. `module_ids` se mantiene como arreglo de UUID. La interfaz usa un selector único y convierte la selección a arreglo; una selección vacía se envía como `[]`.
 
 ## 6. Arquitectura propuesta
 
@@ -91,7 +91,7 @@ Los errores de API se transforman en mensajes comprensibles sin exponer stack tr
 - Campos requeridos segun DTO.
 - UUID con expresion regular.
 - `permission_code` exactamente tres caracteres.
-- `module_ids` como arreglo no vacio.
+- `module_ids` como arreglo; puede estar vacío cuando el recurso no se asociará a un módulo.
 - Al cambiar aplicacion en recursos se limpian modulos incompatibles.
 - Roles e inmutabilidad de `applicationId` en edicion.
 - Solo propiedades editables se incluyen en PATCH.

@@ -21,9 +21,11 @@ export default function Sidebar() {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const logout = useAuthStore((state) => state.logout);
+  const sessionStatus = useAuthStore((state) => state.sessionStatus);
 
   const menus = useMenuStore((state) => state.menus ?? []);
-  const roleTitle = formatRoleName(user?.roles?.[0]);
+  const roleTitle =
+    sessionStatus === "authenticated" ? formatRoleName(user?.roles?.[0]) : "";
 
   useEffect(() => {
     const handleResize = () => {
@@ -82,6 +84,11 @@ export default function Sidebar() {
 
   const handleHomeNavigation = () => {
     navigate("/");
+    handleMenuNavigation();
+  };
+
+  const handleLogin = () => {
+    navigate("/login");
     handleMenuNavigation();
   };
 
@@ -211,17 +218,38 @@ export default function Sidebar() {
 
           <div className="sidebar-divider" />
 
-          <button
-            type="button"
-            className="sidebar-link sidebar-logout"
-            onClick={handleLogout}
-          >
-            <span className="sidebar-icon">
-              <IconRenderer name="log-out" />
-            </span>
+          {sessionStatus === "authenticated" ? (
+            <button
+              type="button"
+              className="sidebar-link sidebar-logout"
+              onClick={handleLogout}
+            >
+              <span className="sidebar-icon">
+                <IconRenderer name="log-out" />
+              </span>
 
-            {expanded && <span className="sidebar-text">Cerrar Sesión</span>}
-          </button>
+              {expanded && <span className="sidebar-text">Cerrar Sesión</span>}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sidebar-link sidebar-login"
+              onClick={handleLogin}
+              disabled={sessionStatus === "checking"}
+            >
+              <span className="sidebar-icon">
+                <IconRenderer name="square-arrow-right-enter" />
+              </span>
+
+              {expanded && (
+                <span className="sidebar-text">
+                  {sessionStatus === "checking"
+                    ? "Validando sesión..."
+                    : "Iniciar Sesión"}
+                </span>
+              )}
+            </button>
+          )}
         </nav>
       </aside>
     </>

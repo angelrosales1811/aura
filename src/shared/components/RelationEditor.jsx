@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 function initialSelection(schema, record, mode) {
   if (mode === "edit") {
@@ -25,6 +26,7 @@ export default function RelationEditor({
   isOpen,
   mode,
   schema,
+  parentLabel,
   record,
   options,
   selectedIds,
@@ -103,7 +105,11 @@ export default function RelationEditor({
     }}>
       <section className="modal catalog-modal" role="dialog" aria-modal="true" aria-labelledby="relation-modal-title" tabIndex="-1" ref={editorRef}>
         <h2 id="relation-modal-title">
-          {mode === "create" ? `Crear ${schema.label}` : mode === "edit" ? `Editar ${schema.label}` : `Consultar ${schema.label}`}
+          {mode === "create"
+            ? `Asociar ${schema.associationItemLabel ?? schema.label} a ${parentLabel}`
+            : mode === "edit"
+              ? `Editar ${schema.label}`
+              : `Consultar ${schema.label}`}
         </h2>
         {submitError && <div className="catalog-error" role="alert">{submitError}</div>}
         {mode === "view" ? (
@@ -137,17 +143,19 @@ export default function RelationEditor({
                 return (
                   <div className="form-group" key={field}>
                     <label htmlFor={`relation-${field}`}>{fieldSchema.label}</label>
-                    <select
-                      id={`relation-${field}`}
-                      multiple
-                      size={Math.min(8, Math.max(3, choices.length))}
-                      value={values[field] ?? []}
-                      onChange={(event) => setField(field, [...event.target.selectedOptions].map((option) => option.value))}
-                    >
-                      {choices.map((option) => (
-                        <option key={option.id} value={option.id}>{labelForOption(option)}</option>
-                      ))}
-                    </select>
+                    <div className="relation-select relation-select--multiple">
+                      <select
+                        id={`relation-${field}`}
+                        multiple
+                        size={Math.min(8, Math.max(3, choices.length))}
+                        value={values[field] ?? []}
+                        onChange={(event) => setField(field, [...event.target.selectedOptions].map((option) => option.value))}
+                      >
+                        {choices.map((option) => (
+                          <option key={option.id} value={option.id}>{labelForOption(option)}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 );
               }
@@ -173,16 +181,23 @@ export default function RelationEditor({
               return (
                 <div className="form-group" key={field}>
                   <label htmlFor={`relation-${field}`}>{fieldSchema.label}</label>
-                  <select
-                    id={`relation-${field}`}
-                    value={values[field] ?? ""}
-                    onChange={(event) => setField(field, event.target.value)}
-                  >
-                    <option value="">Seleccione...</option>
-                    {choices.map((option) => (
-                      <option key={option.id} value={option.id}>{labelForOption(option)}</option>
-                    ))}
-                  </select>
+                  <div className="relation-select">
+                    <select
+                      id={`relation-${field}`}
+                      value={values[field] ?? ""}
+                      onChange={(event) => setField(field, event.target.value)}
+                    >
+                      <option value="">Seleccione...</option>
+                      {choices.map((option) => (
+                        <option key={option.id} value={option.id}>{labelForOption(option)}</option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="relation-select__icon"
+                      size={18}
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
               );
             })}

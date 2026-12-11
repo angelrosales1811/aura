@@ -1,9 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../../services/auth/authStore";
+import IconRenderer from "../../../shared/components/IconRenderer";
 
 export default function Hero() {
   const navigate = useNavigate();
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const sessionStatus = useAuthStore((state) => state.sessionStatus);
 
   return (
     <main className="app-container">
@@ -77,7 +78,7 @@ export default function Hero() {
             ccesos
           </h2>
 
-          {!isAuthenticated && (
+          {sessionStatus === "unauthenticated" && (
             <div
               className="hero-actions"
               style={{
@@ -86,10 +87,13 @@ export default function Hero() {
               }}
             >
               <button
-                className="btn btn-glass"
+                className="login-submit-btn hero-login-btn"
                 onClick={() => navigate("/login")}
               >
-                🔐 Iniciar Sesión
+                <span className="login-button-icon">
+                  <IconRenderer name="square-arrow-right-enter" />
+                </span>
+                Iniciar
               </button>
             </div>
           )}

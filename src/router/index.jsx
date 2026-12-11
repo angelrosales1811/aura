@@ -24,6 +24,13 @@ import {
   UserSessions,
 } from "../modules/users";
 
+import {
+  Export,
+  MenuItems,
+  Menus,
+  NavigationHistory,
+  NavigationSimulator,
+} from "../modules/navigation";
 import { AccessRelationships, MenusRelationships } from "../modules/relations";
 
 export const router = createBrowserRouter([
@@ -93,6 +100,26 @@ export const router = createBrowserRouter([
       {
         path: "/relaciones/menus",
         element: <MenusRelationships />,
+      },
+      {
+        path: "/navegacion/menus",
+        element: <Menus />,
+      },
+      {
+        path: "/navegacion/elementos_menu",
+        element: <MenuItems />,
+      },
+      {
+        path: "/navegacion/simulador_navegacion",
+        element: <NavigationSimulator />,
+      },
+      {
+        path: "/navegacion/historial_navegacion",
+        element: <NavigationHistory />,
+      },
+      {
+        path: "/navegacion/exportacion",
+        element: <Export />,
       },
       {
         path: "/coming-soon",

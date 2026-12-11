@@ -1,6 +1,7 @@
 export const RELATION_SCHEMAS = {
   "role-permissions": {
     label: "Permiso del rol",
+    associationItemLabel: "Permiso",
     catalogType: "role-permissions",
     applicationScoped: true,
     createFields: ["applicationId", "resourceId", "permissionId"],
@@ -13,6 +14,7 @@ export const RELATION_SCHEMAS = {
   },
   "role-menus": {
     label: "Menu del rol",
+    associationItemLabel: "Menu",
     catalogType: "role-menus",
     applicationScoped: true,
     createFields: ["menuId"],
@@ -24,6 +26,7 @@ export const RELATION_SCHEMAS = {
   },
   "role-modules": {
     label: "Modulo del rol",
+    associationItemLabel: "Modulo",
     catalogType: "role-modules",
     applicationScoped: true,
     createFields: ["moduleId"],
@@ -35,6 +38,7 @@ export const RELATION_SCHEMAS = {
   },
   "module-resources": {
     label: "Recurso del modulo",
+    associationItemLabel: "Recurso",
     catalogType: "module-resources",
     applicationScoped: true,
     createFields: ["resourceId"],
@@ -46,6 +50,7 @@ export const RELATION_SCHEMAS = {
   },
   "user-roles": {
     label: "Rol del usuario",
+    associationItemLabel: "Rol",
     catalogType: "user-roles",
     createFields: ["roleId"],
     editFields: ["roleIds"],
@@ -56,6 +61,7 @@ export const RELATION_SCHEMAS = {
   },
   "menu-elements": {
     label: "Elemento del menu",
+    associationItemLabel: "Elemento",
     catalogType: "menu-elements",
     applicationScoped: true,
     createFields: ["menu_item_id", "display_order"],

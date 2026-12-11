@@ -132,6 +132,7 @@ export default function CatalogTable({
   onCreate,
   canCreate = false,
   createLabel,
+  createAction = "create",
   onReplace,
   canReplace = false,
   replaceLabel,
@@ -513,6 +514,7 @@ export default function CatalogTable({
         onCreate={() => onCreate?.()}
         canCreate={canCreate}
         canCreateLabel={createLabel}
+        createAction={createAction}
         onReplace={onReplace}
         canReplace={canReplace}
         replaceLabel={replaceLabel}

@@ -6,11 +6,10 @@ import Sidebar from "./Sidebar";
 export default function MainLayout() {
   const user = useAuthStore((state) => state.user);
 
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const sessionStatus = useAuthStore((state) => state.sessionStatus);
 
   const [showProfile, setShowProfile] = useState(false);
 
-  console.log(user);
   return (
     <div className="layout">
       <Sidebar />
@@ -19,7 +18,7 @@ export default function MainLayout() {
         <Outlet />
       </main>
 
-      {isAuthenticated && (
+      {sessionStatus === "authenticated" && (
         <div className="user-profile-container">
           <button
             className="avatar-button"

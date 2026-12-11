@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { getGoogleAuthUrl, getMyProfile, login } from "../authService";
 
 import { useAuthStore } from "../../../services/auth/authStore";
+import IconRenderer from "../../../shared/components/IconRenderer";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -96,15 +97,21 @@ export default function LoginPage() {
           </div>
 
           <button className="login-submit-btn" disabled={loading} type="submit">
-            {loading ? "Validando credenciales..." : "🔐 Ingresar"}
+            <span className="login-button-icon">
+              <IconRenderer name="square-arrow-right-enter" />
+            </span>
+            {loading ? "Validando credenciales..." : "Ingresar"}
           </button>
 
           <button
-            className="login-submit-btn"
+            className="login-submit-btn "
             disabled={loading}
             type="button"
             onClick={handleGoogleLogin}
           >
+            <span className="login-button-icon">
+              <IconRenderer name="mail" />
+            </span>
             Iniciar con Google
           </button>
         </form>

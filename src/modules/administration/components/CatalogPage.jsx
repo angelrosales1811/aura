@@ -15,6 +15,7 @@ export default function CatalogPage({ catalogType }) {
   const [modal, setModal] = useState(null);
   const [statusRecord, setStatusRecord] = useState(null);
   const [options, setOptions] = useState({ applications: [], modules: [] });
+  const [selectedApplicationId, setSelectedApplicationId] = useState("");
   const [optionsLoading, setOptionsLoading] = useState(true);
   const snackbar = useSnackbar();
   const snackbarRef = useRef(snackbar);
@@ -63,7 +64,18 @@ export default function CatalogPage({ catalogType }) {
     if (crud.error) snackbar.error("No se pudieron cargar los registros", crud.error);
   }, [crud.error, snackbar]);
 
-  const openModal = (mode, record = null) => setModal({ mode, record });
+  const openModal = (mode, record = null) => {
+    const initialRecord =
+      mode === "create" && selectedApplicationId
+        ? {
+            [catalogType === "roles"
+              ? "applicationId"
+              : "application_id"]: selectedApplicationId,
+          }
+        : record;
+
+    setModal({ mode, record: initialRecord });
+  };
 
   const submit = async (payload) => {
     try {
@@ -108,6 +120,9 @@ export default function CatalogPage({ catalogType }) {
         loading={crud.loading}
         applications={options.applications}
         applicationsLoading={optionsLoading}
+        applicationScopeId={selectedApplicationId}
+        selectedApplicationId={selectedApplicationId}
+        onApplicationSelectionChange={setSelectedApplicationId}
         onView={(record) => openModal("view", record)}
         onEdit={(record) => openModal("edit", record)}
         onStatus={(record) => setStatusRecord(record)}
