@@ -3,8 +3,42 @@ import {
   CATALOG_SCHEMAS,
   validateCatalogPayload,
 } from "../../modules/administration/config/catalogSchemas";
+import LucideIconInput, {
+  DEFAULT_LUCIDE_ICON,
+  LucideIconValue,
+} from "./LucideIconInput";
+import { getAdministrationTableColumns } from "../../modules/administration/config/administrationTableColumns";
+import {
+  CATALOG_VIEW_FIELD_SPANS,
+  CATALOG_VIEW_IDENTITY_GROUPS,
+  getCatalogViewFieldLabel,
+} from "../../modules/administration/config/catalogViewLayout";
+import { getDefaultTableColumnConfig } from "../config/defaultTableColumns.config";
+import {
+  formatTableColumnValue,
+  groupFirstMatchingTableColumns,
+  normalizeTableColumns,
+  prioritizeTableColumns,
+} from "../utils/normalizeTableColumns";
+import { IdentifierValue, useClipboardCopy, ViewValue } from "./ViewValue";
+import { numberInputProps, parseNumberInput } from "../utils/numberInput";
+import { splitAuditColumns } from "../utils/auditColumns";
+import { getGridColumnSpan } from "../utils/getGridColumnSpan";
+import { layoutViewFields } from "../utils/layoutViewFields";
+import AuditFields from "./AuditFields";
+import CatalogModalHeader from "./CatalogModalHeader";
+import ViewFieldRows from "./ViewFieldRows";
+import {
+  IDENTIFIER_CONFIG,
+  identifierLabel,
+  identifierType,
+  isIdentifierField,
+  readIdentifierValue,
+  resolveEntityName,
+  useIdentifierDetails,
+} from "../utils/identifierResolution";
 
-function initialValues(fields, record) {
+function initialValues(fields, record, schemaFields = {}) {
   return fields.reduce((values, field) => {
     let value = record?.[field];
 
@@ -20,8 +54,16 @@ function initialValues(fields, record) {
         : (moduleValue?.id ?? moduleValue?.module_id ?? moduleValue ?? "");
     }
 
+    const emptyDefault =
+      schemaFields[field]?.type === "lucide-icon"
+        ? DEFAULT_LUCIDE_ICON
+        : field === "display_order"
+          ? 0
+          : "";
     values[field] =
-      value ?? (field === "display_order" ? 0 : "");
+      schemaFields[field]?.type === "lucide-icon" && !value
+        ? emptyDefault
+        : (value ?? emptyDefault);
     return values;
   }, {});
 }
@@ -45,11 +87,15 @@ export default function CatalogModal({
       : mode === "create"
         ? schema.createFields
         : Object.keys(record ?? {});
-  const [values, setValues] = useState(() => initialValues(fields, record));
+  const [values, setValues] = useState(() =>
+    initialValues(fields, record, schema.fields),
+  );
   const [viewRecord, setViewRecord] = useState(record);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
   const modalRef = useRef(null);
+  const { copiedTarget, copyValue } = useClipboardCopy();
+  const identifierDetails = useIdentifierDetails(viewRecord, mode === "view");
 
   useEffect(() => {
     let active = true;
@@ -62,7 +108,7 @@ export default function CatalogModal({
         if (!active) return;
         setViewRecord(detail);
         if (mode === "edit") {
-          setValues(initialValues(schema.editFields, detail));
+          setValues(          initialValues(schema.editFields, detail, schema.fields));
         }
       } catch (error) {
         if (active) setSubmitError(error.message);
@@ -73,7 +119,7 @@ export default function CatalogModal({
     return () => {
       active = false;
     };
-  }, [getById, mode, record?.id, schema.editFields]);
+            }, [getById, mode, record?.id, schema.editFields, schema.fields]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -131,14 +177,38 @@ export default function CatalogModal({
     mode === "create" ? item.active !== false : true,
   );
 
-  const viewFields = Object.keys(viewRecord ?? {}).filter(
-    (field) => !["password", "passwordHash"].includes(field),
+  const viewColumns =
+    mode === "view"
+      ? normalizeTableColumns([viewRecord ?? {}], {
+          ...getAdministrationTableColumns(catalogType),
+          ...(getDefaultTableColumnConfig(catalogType) ?? {}),
+        })
+      : [];
+  const isIdentifier = isIdentifierField;
+  const viewEntries = prioritizeTableColumns(
+    [
+      ...viewColumns.filter(({ key }) => isIdentifier(key)),
+      ...viewColumns.filter(
+        ({ key }) => !isIdentifier(key) && key !== "description",
+      ),
+      ...viewColumns.filter(({ key }) => key === "description"),
+    ].filter(({ key }) => key !== "id" && key !== "active"),
+    ["external_name", "internal_name"],
   );
-  const gridFields = mode === "view" ? viewFields : fields;
+  const { regular: regularViewEntries, audit: auditViewEntries } =
+    splitAuditColumns(viewEntries);
+  const { grouped: identityViewEntries, remaining: otherViewEntries } =
+    groupFirstMatchingTableColumns(regularViewEntries, CATALOG_VIEW_IDENTITY_GROUPS);
+  const viewLayout = layoutViewFields(otherViewEntries, {
+    firstRowFilled: identityViewEntries.length > 0,
+    getSpan: (key) => getGridColumnSpan(key, CATALOG_VIEW_FIELD_SPANS),
+  });
+  const gridFields = mode === "view" ? [] : fields;
   const regularFields = gridFields.filter(
     (field) => field !== "description",
   );
-  const columnCount = Math.min(4, Math.max(1, regularFields.length));
+  const columnCount =
+    mode === "view" ? 4 : Math.min(4, Math.max(1, regularFields.length));
   const remainder = regularFields.length % columnCount;
   const lastRowStart =
     remainder === 0 ? regularFields.length : regularFields.length - remainder;
@@ -160,33 +230,75 @@ export default function CatalogModal({
       .join(" ");
   };
 
-  const renderField = (field) => {
-    if (mode === "view") {
-      const value = viewRecord?.[field];
-      return (
-        <div
-          className={`${getFieldClassName(field)} catalog-view-field`}
-          key={field}
-        >
-          <span className="catalog-view-label">
-            {schema.fields[field]?.label ?? field}
-          </span>
-          <div>
-            {Array.isArray(value)
-              ? value.join(", ") || "—"
-              : value == null
-                ? "—"
-                : typeof value === "boolean"
-                  ? value
-                    ? "Activo"
-                    : "Inactivo"
-                  : String(value)}
-          </div>
-        </div>
+  const renderViewField = ({ key, label, ...column }) => {
+    const span = getGridColumnSpan(key, CATALOG_VIEW_FIELD_SPANS);
+    const type = identifierType(key);
+    const config = IDENTIFIER_CONFIG[type];
+    const rawValue = readIdentifierValue(viewRecord, key);
+    const isResolvedIdentifier =
+      Boolean(config) &&
+      key !== "id" &&
+      isIdentifierField(key) &&
+      rawValue !== undefined &&
+      rawValue !== null &&
+      rawValue !== "" &&
+      typeof rawValue !== "object";
+    const fieldType = schema.fields[key]?.type;
+    const option = (options[`${type}s`] ?? []).find(
+      (item) => String(item.id) === String(rawValue),
+    );
+    const entityName =
+      resolveEntityName(identifierDetails[key], config) ??
+      resolveEntityName(viewRecord?.[type], config) ??
+      resolveEntityName(option, config) ??
+      rawValue;
+    const value = viewRecord?.[key];
+
+    let content;
+    if (isResolvedIdentifier) {
+      content = (
+        <IdentifierValue
+          name={entityName}
+          id={rawValue}
+          entityLabel={config.label}
+          valueLabel={config.valueLabel}
+          copyKey={key}
+          copiedTarget={copiedTarget}
+          onCopy={copyValue}
+        />
+      );
+    } else if (fieldType === "lucide-icon") {
+      content = <LucideIconValue value={value} />;
+    } else {
+      content = (
+        <ViewValue
+          value={formatTableColumnValue(value, column)}
+          copyTarget={`${key}:value`}
+          copied={copiedTarget === `${key}:value`}
+          onCopy={copyValue}
+        />
       );
     }
 
-    const fieldConfig = schema.fields[field];
+    return (
+      <div
+        className={`form-group catalog-view-field${span === 4 ? " catalog-field--full-width" : span === 2 ? " catalog-field--span-2" : ""}`}
+        key={key}
+      >
+        <span className="catalog-view-label">
+          {getCatalogViewFieldLabel(
+            catalogType,
+            key,
+            schema.fields[key]?.label ??
+              (isResolvedIdentifier ? identifierLabel(key, config) : label),
+          )}
+        </span>
+        {content}
+      </div>
+    );
+  };
+
+  const renderField = (field) => {    const fieldConfig = schema.fields[field];
     const error = errors[field];
     const commonProps = {
       id: `catalog-${field}`,
@@ -262,18 +374,25 @@ export default function CatalogModal({
           ))}
         </select>
       );
+    } else if (fieldConfig.type === "lucide-icon") {
+      control = (
+        <LucideIconInput {...commonProps} maxLength={fieldConfig.maxLength} />
+      );
     } else {
       control = (
         <input
           {...commonProps}
           type={fieldConfig.type === "number" ? "number" : "text"}
           maxLength={fieldConfig.maxLength}
+          {...(fieldConfig.type === "number"
+            ? numberInputProps(fieldConfig)
+            : {})}
           onChange={
             fieldConfig.type === "number"
               ? (event) =>
                   setField(
                     field,
-                    event.target.value === "" ? "" : Number(event.target.value),
+                    parseNumberInput(event.target.value, fieldConfig),
                   )
               : commonProps.onChange
           }
@@ -303,20 +422,26 @@ export default function CatalogModal({
       }}
     >
       <section
-        className="modal catalog-modal"
+        className={`modal catalog-modal${mode === "view" ? " catalog-modal--view" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="catalog-modal-title"
         tabIndex="-1"
         ref={modalRef}
       >
-        <h2 id="catalog-modal-title">
-          {mode === "create"
-            ? `Crear ${schema.label}`
-            : mode === "edit"
-              ? `Editar ${schema.label}`
-              : `Consultar ${schema.label}`}
-        </h2>
+        <CatalogModalHeader
+          titleId="catalog-modal-title"
+          title={
+            mode === "create"
+              ? `Crear ${schema.label}`
+              : mode === "edit"
+                ? `Editar ${schema.label}`
+                : `Consultar ${schema.label}`
+          }
+          record={mode === "create" ? null : { ...record, ...viewRecord }}
+          copiedTarget={copiedTarget}
+          onCopy={copyValue}
+        />
 
         {loading && <div role="status">Cargando informacion...</div>}
         {submitError && (
@@ -326,10 +451,22 @@ export default function CatalogModal({
         )}
 
         {mode === "view" ? (
-          <div
-            className={`catalog-view-grid catalog-form--columns-${columnCount}`}
-          >
-            {viewFields.map(renderField)}
+          <div className="catalog-view-grid catalog-view-grid--grouped">
+            <div className="catalog-view-grid__group catalog-view-grid__group--matrix catalog-view-grid__group--administration">
+              {identityViewEntries.length > 0 && (
+                <div
+                  className={`catalog-view-grid__identity${identityViewEntries.length === 4 ? " catalog-view-grid__identity--four" : ""}`}
+                >
+                  {identityViewEntries.map(renderViewField)}
+                </div>
+              )}
+              <ViewFieldRows layout={viewLayout} renderField={renderViewField} />
+            </div>
+            <AuditFields
+              key={record?.id}
+              columns={auditViewEntries}
+              renderField={renderViewField}
+            />
           </div>
         ) : (
           <form

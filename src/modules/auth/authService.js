@@ -1,4 +1,5 @@
 import { ENV } from "../../config/env";
+import { trackedRequest } from "../../services/http/requestTracker";
 
 const API_URL = ENV.API_URL;
 
@@ -17,19 +18,21 @@ function authHeaders(token) {
  * POST /auth/login
  */
 export async function login(payload) {
-  const response = await fetch(`${API_URL}/auth/login`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error("Credenciales inválidas");
+    }
+
+    return response.json();
   });
-
-  if (!response.ok) {
-    throw new Error("Credenciales inválidas");
-  }
-
-  return response.json();
 }
 
 /**
@@ -37,17 +40,19 @@ export async function login(payload) {
  * GET /auth/me
  */
 export async function getMyProfile(token) {
-  const response = await fetch(`${API_URL}/auth/me`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Sesión inválida");
+    }
+
+    return response.json();
   });
-
-  if (!response.ok) {
-    throw new Error("Sesión inválida");
-  }
-
-  return response.json();
 }
 
 /**
@@ -55,21 +60,23 @@ export async function getMyProfile(token) {
  * POST /auth/refresh
  */
 export async function refreshToken(refreshToken) {
-  const response = await fetch(`${API_URL}/auth/refresh`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      refreshToken,
-    }),
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/auth/refresh`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        refreshToken,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("No fue posible renovar la sesión");
+    }
+
+    return response.json();
   });
-
-  if (!response.ok) {
-    throw new Error("No fue posible renovar la sesión");
-  }
-
-  return response.json();
 }
 
 /**
@@ -77,18 +84,20 @@ export async function refreshToken(refreshToken) {
  * POST /auth/logout
  */
 export async function logout(token) {
-  const response = await fetch(`${API_URL}/auth/logout`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/auth/logout`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Error cerrando sesión");
+    }
+
+    return response.json();
   });
-
-  if (!response.ok) {
-    throw new Error("Error cerrando sesión");
-  }
-
-  return response.json();
 }
 
 /**
@@ -96,18 +105,20 @@ export async function logout(token) {
  * POST /auth/logout-all
  */
 export async function logoutAll(token) {
-  const response = await fetch(`${API_URL}/auth/logout-all`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/auth/logout-all`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Error cerrando todas las sesiones");
+    }
+
+    return response.json();
   });
-
-  if (!response.ok) {
-    throw new Error("Error cerrando todas las sesiones");
-  }
-
-  return response.json();
 }
 
 /**
@@ -115,13 +126,15 @@ export async function logoutAll(token) {
  * GET /auth/google
  */
 export async function getGoogleAuthUrl() {
-  const response = await fetch(`${API_URL}/auth/google`);
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/auth/google`);
 
-  if (!response.ok) {
-    throw new Error("Error obteniendo URL de Google");
-  }
+    if (!response.ok) {
+      throw new Error("Error obteniendo URL de Google");
+    }
 
-  return response.json();
+    return response.json();
+  });
 }
 
 /**
@@ -129,21 +142,23 @@ export async function getGoogleAuthUrl() {
  * POST /auth/google/callback
  */
 export async function googleCallback(accessToken) {
-  const response = await fetch(`${API_URL}/auth/google/callback`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      accessToken,
-    }),
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/auth/google/callback`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        accessToken,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Error procesando OAuth Google");
+    }
+
+    return response.json();
   });
-
-  if (!response.ok) {
-    throw new Error("Error procesando OAuth Google");
-  }
-
-  return response.json();
 }
 
 /**
@@ -155,18 +170,20 @@ export async function googleCallback(accessToken) {
  * Recomendado por el Plan de Implementación Empresarial
  */
 export async function getEffectivePermissions(token) {
-  const response = await fetch(`${API_URL}/permissions/effective`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/permissions/effective`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("No fue posible obtener los permisos efectivos");
+    }
+
+    return response.json();
   });
-
-  if (!response.ok) {
-    throw new Error("No fue posible obtener los permisos efectivos");
-  }
-
-  return response.json();
 }
 
 /**
@@ -182,21 +199,23 @@ export async function getEffectivePermissions(token) {
  * - Integraciones externas
  */
 export async function introspectToken(tokenToValidate) {
-  const response = await fetch(`${API_URL}/auth/token/introspect`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      token: tokenToValidate,
-    }),
+  return trackedRequest(async () => {
+    const response = await fetch(`${API_URL}/auth/token/introspect`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        token: tokenToValidate,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Token inválido");
+    }
+
+    return response.json();
   });
-
-  if (!response.ok) {
-    throw new Error("Token inválido");
-  }
-
-  return response.json();
 }
 
 /**

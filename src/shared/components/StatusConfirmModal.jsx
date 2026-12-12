@@ -23,21 +23,64 @@ export default function StatusConfirmModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && !saving) onClose();
-    }}>
-      <section className="modal catalog-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="status-confirm-title">
-        <h2 id="status-confirm-title">{active ? `Desactivar ${label}` : `Reactivar ${label}`}</h2>
-        <p>
-          <strong>{record.external_name ?? record.name ?? record.internal_name ?? record.code ?? record.id}</strong>
-        </p>
-        <p>Estado actual: <strong>{active ? "Activo" : "Inactivo"}</strong></p>
-        <p>Estado solicitado: <strong>{active ? "Inactivo" : "Activo"}</strong></p>
-        <p className="catalog-warning">Esta accion cambia el estado logico y puede afectar permisos, relaciones o RBAC.</p>
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !saving) onClose();
+      }}
+    >
+      <section
+        className="modal catalog-modal catalog-modal--sm catalog-confirm-modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="status-confirm-title"
+      >
+        <h2 id="status-confirm-title">
+          {active ? `Desactivar ${label}` : `Reactivar ${label}`}
+        </h2>
+        <hr className="double" />
+        <div className="catalog-confirm-fields">
+          <div className="form-group catalog-view-field">
+            <span className="catalog-view-label">{label}</span>
+            <div className="catalog-view-value">
+              {record.external_name ??
+                record.name ??
+                record.internal_name ??
+                record.code ??
+                record.id}
+            </div>
+          </div>
+          <div className="form-group catalog-view-field">
+            <span className="catalog-view-label">Información</span>
+            <div className="catalog-warning">
+              Esta accion cambia el estado logico y puede afectar permisos,
+              relaciones o RBAC.
+            </div>
+          </div>
+        </div>
+        <hr className="double" />
         <div className="catalog-modal__actions">
-          <button type="button" className="catalog-secondary" onClick={onClose} disabled={saving}>Cancelar</button>
-          <button ref={confirmRef} type="button" className={active ? "catalog-danger" : "catalog-primary"} onClick={onConfirm} disabled={saving}>
-            {saving ? "Procesando..." : active ? "Confirmar desactivacion" : "Confirmar reactivacion"}
+          <button
+            type="button"
+            className="catalog-secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
+            Cancelar
+          </button>
+          <button
+            ref={confirmRef}
+            type="button"
+            className={active ? "catalog-danger" : "catalog-primary"}
+            onClick={onConfirm}
+            disabled={saving}
+          >
+            {saving
+              ? "Procesando..."
+              : active
+                ? "Confirmar desactivacion"
+                : "Confirmar reactivacion"}
           </button>
         </div>
       </section>

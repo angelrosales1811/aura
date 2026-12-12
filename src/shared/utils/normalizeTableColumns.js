@@ -33,8 +33,45 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function normalizePropertyName(column) {
+export function normalizePropertyName(column) {
   return column.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+}
+
+export function prioritizeTableColumns(columns, keys) {
+  const priorityGroups = new Map(
+    keys.map((key) => [normalizePropertyName(key), []]),
+  );
+  const remaining = [];
+
+  for (const column of columns) {
+    const group = priorityGroups.get(normalizePropertyName(column.key));
+    (group ?? remaining).push(column);
+  }
+  return [...[...priorityGroups.values()].flat(), ...remaining];
+}
+
+export function groupTableColumns(columns, keys) {
+  const grouped = keys.map((key) =>
+    columns.find(
+      (column) => normalizePropertyName(column.key) === normalizePropertyName(key),
+    ),
+  );
+  if (grouped.some((column) => !column)) {
+    return { grouped: [], remaining: columns };
+  }
+  const groupedSet = new Set(grouped);
+  return {
+    grouped,
+    remaining: columns.filter((column) => !groupedSet.has(column)),
+  };
+}
+
+export function groupFirstMatchingTableColumns(columns, groups) {
+  for (const keys of groups) {
+    const result = groupTableColumns(columns, keys);
+    if (result.grouped.length > 0) return result;
+  }
+  return { grouped: [], remaining: columns };
 }
 
 export function isSensitiveTableColumn(column) {

@@ -7,9 +7,21 @@ export const RELATION_SCHEMAS = {
     createFields: ["applicationId", "resourceId", "permissionId"],
     editFields: ["applicationId", "resourceId", "permissionId"],
     fields: {
-      applicationId: { label: "Aplicacion", type: "select", optionsSource: "applications" },
-      resourceId: { label: "Recurso", type: "select", optionsSource: "resources" },
-      permissionId: { label: "Permiso", type: "select", optionsSource: "permissions" },
+      applicationId: {
+        label: "Aplicacion",
+        type: "select",
+        optionsSource: "applications",
+      },
+      resourceId: {
+        label: "Recurso",
+        type: "select",
+        optionsSource: "resources",
+      },
+      permissionId: {
+        label: "Permiso",
+        type: "select",
+        optionsSource: "permissions",
+      },
     },
   },
   "role-menus": {
@@ -25,27 +37,39 @@ export const RELATION_SCHEMAS = {
     },
   },
   "role-modules": {
-    label: "Modulo del rol",
-    associationItemLabel: "Modulo",
+    label: "Módulo del rol",
+    associationItemLabel: "Módulo",
     catalogType: "role-modules",
     applicationScoped: true,
     createFields: ["moduleId"],
     editFields: ["moduleIds"],
     fields: {
-      moduleId: { label: "Modulo", type: "select", optionsSource: "modules" },
-      moduleIds: { label: "Modulos", type: "multiselect", optionsSource: "modules" },
+      moduleId: { label: "Módulo", type: "select", optionsSource: "modules" },
+      moduleIds: {
+        label: "Módulos",
+        type: "multiselect",
+        optionsSource: "modules",
+      },
     },
   },
   "module-resources": {
-    label: "Recurso del modulo",
+    label: "Recurso del módulo",
     associationItemLabel: "Recurso",
     catalogType: "module-resources",
     applicationScoped: true,
     createFields: ["resourceId"],
     editFields: ["resourceIds"],
     fields: {
-      resourceId: { label: "Recurso", type: "select", optionsSource: "resources" },
-      resourceIds: { label: "Recursos", type: "multiselect", optionsSource: "resources" },
+      resourceId: {
+        label: "Recurso",
+        type: "select",
+        optionsSource: "resources",
+      },
+      resourceIds: {
+        label: "Recursos",
+        type: "multiselect",
+        optionsSource: "resources",
+      },
     },
   },
   "user-roles": {
@@ -60,16 +84,25 @@ export const RELATION_SCHEMAS = {
     },
   },
   "menu-elements": {
-    label: "Elemento del menu",
+    label: "Elemento del menú",
     associationItemLabel: "Elemento",
     catalogType: "menu-elements",
     applicationScoped: true,
     createFields: ["menu_item_id", "display_order"],
     editFields: ["display_order", "description"],
     fields: {
-      menu_item_id: { label: "Elemento de menu", type: "select", optionsSource: "menuItems" },
-      display_order: { label: "Orden", type: "number", required: false },
-      description: { label: "Descripcion", type: "textarea", required: false },
+      menu_item_id: {
+        label: "Elemento de menú",
+        type: "select",
+        optionsSource: "menuItems",
+      },
+      display_order: {
+        label: "Orden",
+        type: "number",
+        required: false,
+        min: 0,
+      },
+      description: { label: "Descripción", type: "textarea", required: false },
     },
   },
 };

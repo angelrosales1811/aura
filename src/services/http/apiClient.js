@@ -1,5 +1,6 @@
 import { ENV } from "../../config/env";
 import { useAuthStore } from "../auth/authStore";
+import { trackedRequest } from "./requestTracker";
 
 const API_URL = ENV.API_URL;
 
@@ -66,36 +67,42 @@ async function refreshAccessToken() {
 }
 
 export async function apiRequest(path, options = {}, allowRefresh = true) {
-  const token = useAuthStore.getState().token;
-  const headers = new Headers(options.headers ?? {});
-  headers.set("Accept", "application/json");
-  if (options.body != null) headers.set("Content-Type", "application/json");
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return trackedRequest(async () => {
+    const token = useAuthStore.getState().token;
+    const headers = new Headers(options.headers ?? {});
+    headers.set("Accept", "application/json");
+    if (options.body != null) headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  let response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-  });
+    let response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+    });
 
-  if (response.status === 401 && allowRefresh) {
-    const nextToken = await refreshAccessToken();
-    if (nextToken) {
-      headers.set("Authorization", `Bearer ${nextToken}`);
-      response = await fetch(`${API_URL}${path}`, {
-        ...options,
-        headers,
-      });
-    } else {
-      useAuthStore.getState().logout();
+    if (response.status === 401 && allowRefresh) {
+      const nextToken = await refreshAccessToken();
+      if (nextToken) {
+        headers.set("Authorization", `Bearer ${nextToken}`);
+        response = await fetch(`${API_URL}${path}`, {
+          ...options,
+          headers,
+        });
+      } else {
+        useAuthStore.getState().logout();
+      }
     }
-  }
 
-  const data = await parseResponse(response);
-  if (!response.ok) {
-    throw new ApiError(errorMessage(response.status, data), response.status, data);
-  }
+    const data = await parseResponse(response);
+    if (!response.ok) {
+      throw new ApiError(
+        errorMessage(response.status, data),
+        response.status,
+        data,
+      );
+    }
 
-  return data;
+    return data;
+  });
 }
 
 export function normalizeCollection(data) {

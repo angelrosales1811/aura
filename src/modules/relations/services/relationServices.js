@@ -37,8 +37,19 @@ export const userRolesService = createRelationService("users/{id}/roles");
 
 export const menuElementsService = {
   getAll(menuId) {
-    return apiRequest(`/navigation/menus/${encodeURIComponent(menuId)}/items`)
-      .then(normalizeCollection);
+    const basePath = `/navigation/menus/${encodeURIComponent(menuId)}/items`;
+    const relationKey = (record) =>
+      record?.menuItemId ?? record?.menu_item_id ?? record?.id;
+    // El listado por defecto solo devuelve activos; se piden tambien los inactivos para permitir reactivarlos.
+    return Promise.all([
+      apiRequest(`${basePath}?includeInactive=true`).then(normalizeCollection),
+      apiRequest(`${basePath}?active=false`)
+        .then(normalizeCollection)
+        .catch(() => []),
+    ]).then(([all, inactive]) => {
+      const seen = new Set(all.map(relationKey));
+      return [...all, ...inactive.filter((record) => !seen.has(relationKey(record)))];
+    });
   },
   create(menuId, payload) {
     return apiRequest("/navigation/menu-menu-items", {

@@ -11,6 +11,7 @@ import { useAuthStore } from "../services/auth/authStore";
 
 import { getMyMenu } from "../services/menu/menuService";
 import { useMenuStore } from "../services/menu/menuStore";
+import GlobalLoadingIndicator from "../shared/components/GlobalLoadingIndicator";
 
 export default function App() {
   const setAuth = useAuthStore((state) => state.setAuth);
@@ -133,6 +134,7 @@ export default function App() {
       <div ref={backgroundRef} className="dynamic-background" />
 
       <RouterProvider router={router} />
+      <GlobalLoadingIndicator />
     </>
   );
 }

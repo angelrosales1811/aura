@@ -2,11 +2,115 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   formatTableColumnValue,
+  groupFirstMatchingTableColumns,
   normalizeTableColumns,
+  prioritizeTableColumns,
   resolveTableColumnLabel,
 } from "./normalizeTableColumns.js";
 import { getAdministrationTableColumns } from "../../modules/administration/config/administrationTableColumns.js";
 import { getDefaultTableColumnConfig } from "../config/defaultTableColumns.config.js";
+import { CATALOG_VIEW_IDENTITY_GROUPS } from "../../modules/administration/config/catalogViewLayout.js";
+
+test("groups four columns in order when both application and permission code exist", () => {
+  const columns = normalizeTableColumns([{
+    route: "/iam",
+    applicationId: null,
+    internalName: "internal",
+    external_name: "External",
+    permissionCode: "777",
+    description: "Description",
+  }]);
+  const original = [...columns];
+  const { grouped, remaining } = groupFirstMatchingTableColumns(
+    columns,
+    CATALOG_VIEW_IDENTITY_GROUPS,
+  );
+  assert.deepEqual(grouped.map(({ key }) => key), [
+    "external_name", "internalName", "applicationId", "permissionCode",
+  ]);
+  assert.deepEqual(
+    remaining,
+    columns.filter((column) => !grouped.includes(column)),
+  );
+  assert.deepEqual(columns, original);
+});
+
+test("groups either available three-column combination", () => {
+  const columns = [
+    { key: "external_name" },
+    { key: "internal_name" },
+    { key: "application_id" },
+    { key: "permission_code" },
+    { key: "description" },
+  ];
+  for (const excluded of ["application_id", "permission_code"]) {
+    const input = columns.filter((column) => column.key !== excluded);
+    const { grouped, remaining } = groupFirstMatchingTableColumns(
+      input,
+      CATALOG_VIEW_IDENTITY_GROUPS,
+    );
+    assert.deepEqual(grouped.map(({ key }) => key), [
+      "external_name",
+      "internal_name",
+      excluded === "application_id" ? "permission_code" : "application_id",
+    ]);
+    assert.deepEqual(remaining.map(({ key }) => key), ["description"]);
+  }
+});
+
+test("keeps all columns unchanged if no group is complete", () => {
+  const columns = [
+    { key: "external_name" },
+    { key: "internal_name" },
+    { key: "application_id" },
+    { key: "permission_code" },
+    { key: "description" },
+  ];
+  for (const excluded of [
+    ["external_name"],
+    ["internal_name"],
+    ["application_id", "permission_code"],
+  ]) {
+    const incomplete = columns.filter((column) => !excluded.includes(column.key));
+    const { grouped, remaining } = groupFirstMatchingTableColumns(
+      incomplete,
+      CATALOG_VIEW_IDENTITY_GROUPS,
+    );
+    assert.deepEqual(grouped, []);
+    assert.deepEqual(remaining, incomplete);
+  }
+});
+
+test("prioritizes requested fields without changing the order of other columns", () => {
+  const columns = [
+    { key: "application_id" },
+    { key: "internal_name" },
+    { key: "externalName" },
+    { key: "description" },
+  ];
+
+  assert.deepEqual(
+    prioritizeTableColumns(columns, ["external_name"]).map(({ key }) => key),
+    ["externalName", "application_id", "internal_name", "description"],
+  );
+  assert.deepEqual(
+    prioritizeTableColumns(columns, ["external_name", "internalName"]).map(
+      ({ key }) => key,
+    ),
+    ["externalName", "internal_name", "application_id", "description"],
+  );
+  assert.deepEqual(
+    prioritizeTableColumns(
+      columns.filter(({ key }) => key !== "externalName"),
+      ["external_name", "internal_name"],
+    ).map(({ key }) => key),
+    ["internal_name", "application_id", "description"],
+  );
+  assert.deepEqual(columns.map(({ key }) => key), [
+    "application_id", "internal_name", "externalName", "description",
+  ]);
+  assert.deepEqual(prioritizeTableColumns(columns, ["missing"]), columns);
+});
 
 test("orders real foreign keys, names, status, additional fields and audit", () => {
   const records = [{

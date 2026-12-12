@@ -18,6 +18,7 @@ import {
 import { createXlsxArchive } from "../utils/createXlsxArchive";
 import CatalogToolbar from "./CatalogToolbar";
 import CellValueModal from "./CellValueModal";
+import { LucideIconValue } from "./LucideIconInput";
 import { useSnackbar } from "./Snackbar";
 
 const EMPTY_DATA = Object.freeze([]);
@@ -602,6 +603,8 @@ export default function CatalogTable({
                         >
                           {row.active ? "Activo" : "Inactivo"}
                         </span>
+                      ) : column === "icon" ? (
+                        <LucideIconValue value={row.icon} iconOnly />
                       ) : (
                         (() => {
                           const formatted = formatTableColumnValue(
