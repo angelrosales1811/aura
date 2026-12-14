@@ -721,7 +721,7 @@
     },
     "/api/v1/roles/{id}/permissions": {
       "get": {
-        "description": "\n      Obtiene los permisos efectivos asignados al rol.\n\n      Tabla relacionada:\n\n      public.role_permissions\n\n      Filtros soportados:\n\n      GET ?active=true\n      Retorna relaciones activas.\n\n      GET ?active=false\n      Retorna relaciones inactivas.\n\n      GET ?includeInactive=true\n      Retorna activas e inactivas.\n\n            ",
+        "description": "\n      Obtiene los permisos efectivos asignados al rol.\n\n      Tabla relacionada:\n\n      public.role_permissions\n\n      El campo id es la llave primaria de la asignación; permission_id identifica el permiso.\n      resource_name, role_name y application_name corresponden a los nombres visibles\n      del recurso, rol y aplicación vinculados a cada asignación.\n\n      Filtros soportados:\n\n      GET ?active=true\n      Retorna relaciones activas.\n\n      GET ?active=false\n      Retorna relaciones inactivas.\n\n      GET ?includeInactive=true\n      Retorna activas e inactivas.\n\n            ",
         "operationId": "RolesController_getRolePermissions",
         "parameters": [
           {
@@ -766,11 +766,12 @@
                       "role_id": "550e8400-e29b-41d4-a716-446655440001",
                       "resource_id": "550e8400-e29b-41d4-a716-446655440002",
                       "permission_id": "550e8400-e29b-41d4-a716-446655440003",
+                      "application_id": "550e8400-e29b-41d4-a716-446655440004",
                       "active": true,
-                      "resource_internal_name": "resource_iam_users",
-                      "resource_external_name": "Usuarios",
-                      "permission_internal_name": "READ",
-                      "permission_code": "444"
+                      "permission_code": "444",
+                      "resource_name": "Usuarios",
+                      "role_name": "Administrador",
+                      "application_name": "Gestión de accesos"
                     }
                   ]
                 }
@@ -929,7 +930,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Asignaciones de menú del rol, incluyendo internal_name y external_name del menú."
+            "description": "Asignaciones de menú del rol: id es la llave primaria de la asignación y menu_id identifica el menú."
           }
         },
         "security": [
@@ -1142,7 +1143,7 @@
     },
     "/api/v1/roles/{id}/modules": {
       "get": {
-        "description": "\n      Obtiene todos los módulos asignados al rol.\n\n      Tabla relacionada:\n\n      public.role_modules\n\n      Filtros soportados:\n\n      GET ?active=true\n      Retorna relaciones activas.\n\n      GET ?active=false\n      Retorna relaciones inactivas.\n\n      GET ?includeInactive=true\n      Retorna activas e inactivas.\n\n      Cada asignación incluye internal_name y external_name del módulo.\n      ",
+        "description": "\n      Obtiene todos los módulos asignados al rol.\n\n      Tabla relacionada:\n\n      public.role_modules\n\n      Filtros soportados:\n\n      GET ?active=true\n      Retorna relaciones activas.\n\n      GET ?active=false\n      Retorna relaciones inactivas.\n\n      GET ?includeInactive=true\n      Retorna activas e inactivas.\n\n      El campo id es la llave primaria de la asignación; module_id identifica el módulo.\n      role_name, module_name y application_name corresponden a los nombres visibles\n      del rol, módulo y aplicación vinculados a cada asignación.\n      ",
         "operationId": "RolesController_getRoleModules",
         "parameters": [
           {
@@ -1176,22 +1177,30 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignRoleModuleDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Módulos obtenidos correctamente; cada asignación incluye internal_name y external_name del módulo."
+            "description": "Asignaciones de módulos obtenidas correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": [
+                    {
+                      "id": "550e8400-e29b-41d4-a716-446655440000",
+                      "role_id": "550e8400-e29b-41d4-a716-446655440001",
+                      "module_id": "550e8400-e29b-41d4-a716-446655440002",
+                      "application_id": "550e8400-e29b-41d4-a716-446655440003",
+                      "role_name": "Administrador",
+                      "module_name": "Usuarios",
+                      "application_name": "Gestión de accesos",
+                      "active": true
+                    }
+                  ]
+                }
+              }
+            }
           },
           "400": {
-            "description": "El identificador o el cuerpo no son válidos."
+            "description": "El identificador no es válido."
           }
         },
         "security": [
@@ -1929,7 +1938,27 @@
         ],
         "responses": {
           "200": {
-            "description": "Permiso encontrado"
+            "description": "Permiso encontrado. Incluye trazabilidad de auditoría: created_by, created_at, updated_by (null si nunca fue modificado), updated_at, ip_creation e ip_update.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "c4f1d417-6e45-467e-b022-8c113fa7bbc3",
+                    "internal_name": "iam_full_access",
+                    "external_name": "Acceso Total",
+                    "permission_code": "777",
+                    "description": "rwx rwx rwx",
+                    "active": true,
+                    "created_by": "abc97121-c050-4bbe-a6e1-b39ccb68da0b",
+                    "created_at": "2026-10-15T00:51:55.114Z",
+                    "updated_by": "abc97121-c050-4bbe-a6e1-b39ccb68da0b",
+                    "updated_at": "2026-10-15T00:51:55.114Z",
+                    "ip_creation": null,
+                    "ip_update": null
+                  }
+                }
+              }
+            }
           },
           "404": {
             "description": "Permiso no encontrado"
@@ -2486,13 +2515,13 @@
                     "modules": [
                       {
                         "id": "a1111111-1111-1111-1111-111111111111",
-                        "internalName": "USERS",
-                        "externalName": "Usuarios"
+                        "internal_name": "USERS",
+                        "nombre": "Usuarios"
                       },
                       {
                         "id": "b2222222-2222-2222-2222-222222222222",
-                        "internalName": "ROLES",
-                        "externalName": "Roles"
+                        "internal_name": "ROLES",
+                        "nombre": "Roles"
                       }
                     ]
                   }
@@ -2908,8 +2937,8 @@
                 },
                 "example": {
                   "id": "550e8400-e29b-41d4-a716-446655440001",
-                  "internalName": "menu_item_portfolio_e_home",
-                  "externalName": "Inicio",
+                  "internal_name": "menu_item_portfolio_e_home",
+                  "nombre": "Inicio",
                   "route": "/",
                   "icon": "home",
                   "active": true,
@@ -2999,7 +3028,7 @@
     },
     "/api/v1/navigation/menus/{id}/items": {
       "get": {
-        "description": "Cada Menu Item incluye internal_name_item y external_name_item para distinguir sus nombres de los del menú.",
+        "description": "\n    El campo id corresponde a la llave primaria de menu_items, igual que\n    menu_item_id. Se incluyen menu_id, menu_name, menu_item_name, description\n    y display_order; description y display_order pertenecen a la asociación.\n\n    Por defecto retorna únicamente asociaciones menú-item activas. El filtro\n    y el campo active de la respuesta corresponden a menu_menu_items.active,\n    independientemente del estado del Menu Item.\n\n    Filtros:\n\n    - active=true: retorna asociaciones activas.\n    - active=false: retorna asociaciones inactivas.\n    - includeInactive=true: retorna ambas (prevalece sobre active).\n    - applicationId: debe coincidir con la aplicación del menú; si no, retorna [].\n    - search: busca por nombre interno o visible.\n\n    El orden se mantiene por displayOrder de la relación.\n\n    Permiso requerido:\n\n    IAM / NAVIGATION / 444\n  ",
         "operationId": "NavigationController_findMenuItems",
         "parameters": [
           {
@@ -3009,17 +3038,57 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "active",
+            "required": false,
+            "in": "query",
+            "description": "Filtra registros por estado lógico.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeInactive",
+            "required": false,
+            "in": "query",
+            "description": "Incluye activos e inactivos.",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "applicationId",
+            "required": false,
+            "in": "query",
+            "description": "Filtra Menu Items por su aplicación propietaria.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nombre interno o visible del Menu Item.",
+            "schema": {
+              "example": "inicio",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Listado de items del menú obtenido correctamente",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/MenuItemWithNamesResponseDto"
+                    "$ref": "#/components/schemas/MenuItemByMenuResponseDto"
                   }
                 }
               }
@@ -3591,9 +3660,9 @@
                         "id": "e1f5e4e2-1111-2222-3333-444444444444",
                         "user_id": "abc97121-c050-4bbe-a6e1-b39ccb68da0b",
                         "role_id": "676ba779-7c0e-406e-bfbf-ddacee9a769c",
-                        "active": true,
-                        "internal_name": "IAM_ADMIN",
-                        "external_name": "Administrador"
+                        "user_name": "user@example.com",
+                        "role_name": "Administrador",
+                        "active": true
                       }
                     ]
                   }
@@ -3809,7 +3878,7 @@
     },
     "/api/v1/users/{id}/roles": {
       "get": {
-        "description": "\n    Obtiene todos los roles activos asignados a un usuario.\n\n    Fuente:\n\n    public.user_roles\n\n    Modelo RBAC:\n\n    Usuario\n    ↓\n    Roles\n    ↓\n    Role Permissions\n    ↓\n    Permission Cache\n    ↓\n    JWT\n\n    Filtros soportados:\n\n    GET ?active=true\n    Retorna asignaciones activas.\n\n    GET ?active=false\n    Retorna asignaciones inactivas.\n\n    GET ?includeInactive=true\n    Retorna activas e inactivas.\n\n    GET ?applicationId=\u003Cuuid\u003E\n    Filtra roles por su aplicación propietaria.\n    ",
+        "description": "\n    Obtiene todos los roles activos asignados a un usuario.\n\n    Fuente:\n\n    public.user_roles\n\n    El campo id es la llave primaria de la asignación; role_id identifica el rol.\n    user_name contiene el correo del usuario y role_name el nombre visible del rol.\n\n    Modelo RBAC:\n\n    Usuario\n    ↓\n    Roles\n    ↓\n    Role Permissions\n    ↓\n    Permission Cache\n    ↓\n    JWT\n\n    Filtros soportados:\n\n    GET ?active=true\n    Retorna asignaciones activas.\n\n    GET ?active=false\n    Retorna asignaciones inactivas.\n\n    GET ?includeInactive=true\n    Retorna activas e inactivas.\n\n    GET ?applicationId=\u003Cuuid\u003E\n    Filtra roles por su aplicación propietaria.\n    ",
         "operationId": "UsersController_getUserRoles",
         "parameters": [
           {
@@ -3863,15 +3932,17 @@
                       "id": "e1f5e4e2-1111-2222-3333-444444444444",
                       "user_id": "abc97121-c050-4bbe-a6e1-b39ccb68da0b",
                       "role_id": "676ba779-7c0e-406e-bfbf-ddacee9a769c",
+                      "user_name": "user@example.com",
+                      "role_name": "Administrador",
                       "active": true
                     },
                     {
                       "id": "e1f5e4e2-5555-6666-7777-888888888888",
                       "user_id": "abc97121-c050-4bbe-a6e1-b39ccb68da0b",
                       "role_id": "12a8262a-4a6a-46cd-b602-790b05c7009b",
-                      "active": true,
-                      "internal_name": "IAM_AUDITOR",
-                      "external_name": "Auditor"
+                      "user_name": "user@example.com",
+                      "role_name": "Auditor",
+                      "active": true
                     }
                   ]
                 }
@@ -4588,7 +4659,7 @@
     },
     "/api/v1/modules/{id}/resources": {
       "get": {
-        "description": "\n  Obtiene todos los recursos asociados al módulo.\n\n  Tabla relacionada:\n\n  public.module_resources\n\n  Filtros soportados:\n\n  GET ?active=true\n\n  GET ?active=false\n\n  GET ?includeInactive=true\n  ",
+        "description": "\n  Obtiene todos los recursos asociados al módulo.\n\n  Tabla relacionada:\n\n  public.module_resources\n\n  El campo id es la llave primaria de la asignación; resource_id identifica el recurso.\n  module_name y resource_name contienen los nombres visibles del módulo y recurso.\n\n  Filtros soportados:\n\n  GET ?active=true\n\n  GET ?active=false\n\n  GET ?includeInactive=true\n  ",
         "operationId": "ModulesController_getModuleResources",
         "parameters": [
           {
@@ -4623,7 +4694,23 @@
         ],
         "responses": {
           "200": {
-            "description": "Recursos obtenidos correctamente; cada asignación incluye internal_name y external_name del recurso."
+            "description": "Asignaciones de recursos obtenidas correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": [
+                    {
+                      "id": "550e8400-e29b-41d4-a716-446655440000",
+                      "module_id": "550e8400-e29b-41d4-a716-446655440001",
+                      "resource_id": "550e8400-e29b-41d4-a716-446655440002",
+                      "module_name": "Administración",
+                      "resource_name": "Usuarios",
+                      "active": true
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -8216,11 +8303,11 @@
             "type": "string",
             "format": "uuid"
           },
-          "internalName": {
+          "internal_name": {
             "type": "string",
             "maxLength": 100
           },
-          "externalName": {
+          "nombre": {
             "type": "string",
             "maxLength": 150
           },
@@ -8277,27 +8364,19 @@
         },
         "required": [
           "id",
-          "internalName",
-          "externalName",
+          "internal_name",
+          "nombre",
           "active",
           "applicationId"
         ]
       },
-      "MenuItemWithNamesResponseDto": {
+      "MenuItemByMenuResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "internalName": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "externalName": {
-            "type": "string",
-            "maxLength": 150
-          },
           "route": {
             "type": "object",
             "nullable": true
@@ -8307,7 +8386,8 @@
             "nullable": true
           },
           "active": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Estado de la asociación entre el menú y el Menu Item."
           },
           "moduleId": {
             "type": "object",
@@ -8348,23 +8428,44 @@
             "maxLength": 45,
             "nullable": true
           },
-          "internal_name_item": {
+          "menu_id": {
             "type": "string",
-            "description": "Nombre interno del Menu Item."
+            "format": "uuid",
+            "description": "Identificador del menú."
           },
-          "external_name_item": {
+          "menu_name": {
+            "type": "string",
+            "description": "Nombre visible del menú."
+          },
+          "menu_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador del Menu Item."
+          },
+          "menu_item_name": {
             "type": "string",
             "description": "Nombre visible del Menu Item."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Descripción de la asociación."
+          },
+          "display_order": {
+            "type": "number",
+            "description": "Orden de la asociación dentro del menú."
           }
         },
         "required": [
           "id",
-          "internalName",
-          "externalName",
           "active",
           "applicationId",
-          "internal_name_item",
-          "external_name_item"
+          "menu_id",
+          "menu_name",
+          "menu_item_id",
+          "menu_item_name",
+          "description",
+          "display_order"
         ]
       },
       "UpdateMenuItemDto": {

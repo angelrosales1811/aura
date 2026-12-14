@@ -198,14 +198,14 @@ test("keeps the Applications name second after ID and visible by default", () =>
   assert.equal(columns[1].defaultVisible, true);
 });
 
-test("labels only the role-menus name column as Menú asociado", () => {
+test("labels only the role-menus menu_name column as Menú asociado", () => {
   const columns = normalizeTableColumns(
-    [{ external_name: "Administración", active: true }],
+    [{ menu_name: "Administración", active: true }],
     getDefaultTableColumnConfig("role-menus"),
   );
-  const nameColumn = columns.find((column) => column.key === "external_name");
+  const nameColumn = columns.find((column) => column.key === "menu_name");
 
-  assert.equal(nameColumn.label, "Menú asociado");
+  assert.equal(nameColumn.label, "MENÚ ASOCIADO");
   assert.equal(nameColumn.defaultVisible, true);
   assert.equal(resolveTableColumnLabel("external_name"), "Nombre");
 });

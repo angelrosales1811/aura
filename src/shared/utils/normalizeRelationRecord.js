@@ -1,15 +1,18 @@
 function relationId(record, relationType) {
   if (relationType === "role-permissions") {
-    return record.resourceId ?? record.resource_id ?? record.resource?.id;
+    return record.id;
   }
   if (relationType === "role-menus") {
-    return record.menuId ?? record.menu_id ?? record.menu?.id;
+    return record.id;
   }
   if (relationType === "role-modules") {
-    return record.moduleId ?? record.module_id ?? record.module?.id;
+    return record.id;
+  }
+  if (relationType === "module-resources") {
+    return record.id;
   }
   if (relationType === "user-roles") {
-    return record.roleId ?? record.role_id ?? record.role?.id;
+    return record.id;
   }
   if (relationType === "menu-elements") {
     return record.menuItemId ?? record.menu_item_id ?? record.menuItem?.id;
@@ -25,7 +28,23 @@ export function normalizeRelationRecord(record, relationType) {
     active: record.active !== false,
   };
 
-  if (!["role-permissions", "menu-elements"].includes(relationType)) {
+  if (relationType === "user-roles") {
+    const user = record.user ?? {};
+    const role = record.role ?? {};
+    normalized.user_name = record.user_name ?? record.userName ??
+      user.user_name ?? user.userName ?? user.email ?? user.name;
+    normalized.role_name = record.role_name ?? record.roleName ??
+      role.role_name ?? role.roleName ?? role.external_name ??
+      role.externalName ?? role.name;
+  } else if (
+    ![
+      "role-permissions",
+      "role-menus",
+      "role-modules",
+      "module-resources",
+      "menu-elements",
+    ].includes(relationType)
+  ) {
     const display = record.menu ?? record.module ?? record.resource ?? record.permission ?? {};
     const role = record.role ?? {};
     const menuItem = record.menuItem ?? {};
@@ -41,14 +60,18 @@ export function normalizeRelationRecord(record, relationType) {
   }
 
   if (relationType === "menu-elements") {
-    const externalNameItem =
+    const menuItemName =
+      record.menu_item_name ??
+      record.menuItemName ??
       record.external_name_item ??
       record.externalNameItem ??
       record.nombre;
     delete normalized.nombre;
+    delete normalized.external_name_item;
     delete normalized.externalNameItem;
-    if (externalNameItem !== undefined) {
-      normalized.external_name_item = externalNameItem;
+    delete normalized.menuItemName;
+    if (menuItemName !== undefined) {
+      normalized.menu_item_name = menuItemName;
     }
   }
 
@@ -56,7 +79,8 @@ export function normalizeRelationRecord(record, relationType) {
     relationType === "menu-elements" &&
     (record.displayOrder !== undefined || record.display_order !== undefined)
   ) {
-    normalized.displayOrder = record.displayOrder ?? record.display_order;
+    normalized.display_order = record.display_order ?? record.displayOrder;
+    delete normalized.displayOrder;
   }
 
   return normalized;

@@ -267,8 +267,19 @@ export default function RelationCatalog({
   }, [refresh]);
 
   const activeIds = useMemo(
-    () => records.filter((record) => record.active).map((record) => record.id).filter(Boolean),
-    [records],
+    () => records
+      .filter((record) => record.active)
+      .map((record) =>
+        relationType === "role-menus"
+          ? record.menuId ?? record.menu_id ?? record.menu?.id ?? record.id
+          : relationType === "role-modules"
+          ? record.moduleId ?? record.module_id ?? record.id
+          : relationType === "module-resources"
+            ? record.resourceId ?? record.resource_id ?? record.id
+            : record.id,
+      )
+      .filter(Boolean),
+    [records, relationType],
   );
   const effectiveParentOptions = applicationScoped
     ? scopedParentOptions
@@ -351,7 +362,7 @@ export default function RelationCatalog({
     try {
       await service.create(parentId, payload);
       await refresh();
-      snackbar.success("Relacion creada", "La asociacion se creo correctamente.");
+      snackbar.success("Relación creada", "La asociación se creó correctamente.");
       setModal(null);
     } finally {
       setSaving(false);
@@ -395,7 +406,7 @@ export default function RelationCatalog({
         await service.update(parentId, { [field]: values[field] });
       }
       await refresh();
-      snackbar.success("Relacion actualizada", "La asociacion se actualizo correctamente.");
+      snackbar.success("Relación actualizada", "La asociación se actualizó correctamente.");
       setModal(null);
     } finally {
       setSaving(false);
@@ -417,11 +428,20 @@ export default function RelationCatalog({
   const confirmStatus = async (active) => {
     setSaving(true);
     try {
-      await service.updateStatus(parentId, statusRecord.id, active);
+      const relationId = relationType === "role-modules"
+        ? statusRecord.moduleId ?? statusRecord.module_id ?? statusRecord.id
+        : relationType === "module-resources"
+          ? statusRecord.resourceId ?? statusRecord.resource_id ?? statusRecord.id
+          : relationType === "role-permissions"
+            ? statusRecord.resourceId ?? statusRecord.resource_id ?? statusRecord.id
+            : relationType === "role-menus"
+              ? statusRecord.menuId ?? statusRecord.menu_id ?? statusRecord.menu?.id ?? statusRecord.id
+              : statusRecord.id;
+      await service.updateStatus(parentId, relationId, active);
       await refresh();
       snackbar.success(
-        active ? "Relacion reactivada" : "Relacion desactivada",
-        active ? "La asociacion quedo activa." : "La asociacion quedo inactiva.",
+        active ? "Relación reactivada" : "Relación desactivada",
+        active ? "La asociación quedó activa." : "La asociación quedó inactiva.",
       );
       setStatusRecord(null);
     } catch (requestError) {
