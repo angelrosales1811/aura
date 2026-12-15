@@ -1,4 +1,5 @@
 import { validateNumberValue } from "../../../shared/utils/numberInput";
+import { isEmptyRequiredValue } from "../../../shared/utils/isEmptyRequiredValue";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -140,12 +141,7 @@ export function validateCatalogPayload(catalogType, payload, mode) {
     )
       continue;
     const value = payload[field];
-    if (
-      value === undefined ||
-      value === null ||
-      value === "" ||
-      (Array.isArray(value) && value.length === 0)
-    ) {
+    if (isEmptyRequiredValue(value)) {
       errors[field] = "Este campo es obligatorio.";
     }
   }

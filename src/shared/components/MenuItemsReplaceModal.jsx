@@ -102,7 +102,7 @@ export default function MenuItemsReplaceModal({
         {submitError && <div className="catalog-error" role="alert">{submitError}</div>}
         <form className="catalog-form" onSubmit={handleSubmit}>
           <div className="form-group">
-            <span>Elementos y orden</span>
+            <span>Elementos y Orden</span>
             {choices.length === 0 ? (
               <p role="status">No hay elementos de menú disponibles.</p>
             ) : choices.map((item) => {

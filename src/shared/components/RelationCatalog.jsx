@@ -10,9 +10,17 @@ import { useAuthStore } from "../../services/auth/authStore";
 import { getCatalogPermissions } from "../utils/iamPermissions";
 import {
   filterOptionsByApplication,
+  getApplicationOptionLabel,
   getOptionApplicationId,
 } from "../utils/filterOptionsByApplication";
-import { normalizeRelationRecord } from "../utils/normalizeRelationRecord";
+import {
+  normalizeRelationRecord,
+  getAssociatedRelationIds,
+  getRelationCreateContext,
+  readRelationDetailQuery,
+  readRelationIdentifier,
+} from "../utils/normalizeRelationRecord";
+import { formatInputLabel } from "../utils/formatInputLabel";
 
 function parentOptionLabel(option, relationType) {
   if (relationType === "user-roles") {
@@ -55,8 +63,10 @@ export default function RelationCatalog({
   snackbarRef.current = snackbar;
   const profile = useAuthStore((state) => state.user);
   const schema = RELATION_SCHEMAS[relationType];
+  const requiresLoadedRelations = relationType === "menu-elements" || Boolean(schema.createAssociation);
   const requestSequence = useRef(0);
   const parentOptionsSequence = useRef(0);
+  const viewRequestSequence = useRef(0);
   const applicationScoped = schema.applicationScoped === true;
 
   const permissions = relationType === "module-resources"
@@ -205,6 +215,7 @@ export default function RelationCatalog({
   ]);
 
   const handleApplicationSelectionChange = (nextApplicationId) => {
+    viewRequestSequence.current += 1;
     requestSequence.current += 1;
     parentOptionsSequence.current += 1;
     setSelectedApplicationId(nextApplicationId);
@@ -217,9 +228,11 @@ export default function RelationCatalog({
   };
 
   const handleParentSelectionChange = (nextParentId) => {
+    viewRequestSequence.current += 1;
     requestSequence.current += 1;
     setParentId(nextParentId);
     setRecords([]);
+    setReadVerified(false);
     setLoading(Boolean(nextParentId));
     setModal(null);
     setStatusRecord(null);
@@ -242,17 +255,55 @@ export default function RelationCatalog({
           ? data.map((record) => normalizeRelationRecord(record, relationType))
           : [],
       );
-      if (relationType === "menu-elements") setReadVerified(true);
+      setReadVerified(true);
       return true;
     } catch (requestError) {
       if (requestSequence.current !== requestId) return false;
-      if (relationType === "menu-elements") setReadVerified(false);
+      setReadVerified(false);
       snackbar.error("No se pudieron cargar las relaciones", requestError.message);
       return false;
     } finally {
       if (requestSequence.current === requestId) setLoading(false);
     }
   }, [parentId, relationType, service, snackbar]);
+
+  const handleView = async (record) => {
+    if (!schema.detailIdField) {
+      setModal({ mode: "view", record });
+      return;
+    }
+
+    const requestId = viewRequestSequence.current + 1;
+    viewRequestSequence.current = requestId;
+    setModal({ mode: "view", record, loading: true });
+
+    try {
+      const relatedId = readRelationIdentifier(record, schema.detailIdField);
+      if (!parentId || !relatedId) {
+        throw new Error("No se pudo identificar la relación seleccionada.");
+      }
+      const detailQuery = readRelationDetailQuery(record, schema.detailQueryFields);
+      const detail = await service.getDetails(parentId, relatedId, detailQuery);
+      if (viewRequestSequence.current !== requestId) return;
+      if (!detail || typeof detail !== "object" || Array.isArray(detail)) {
+        throw new Error("La respuesta del detalle de la relación no es válida.");
+      }
+      setModal({
+        mode: "view",
+        record: normalizeRelationRecord(detail, relationType, { preserveId: true }),
+        loading: false,
+      });
+    } catch (requestError) {
+      if (viewRequestSequence.current !== requestId) return;
+      setModal(null);
+      snackbar.error("No se pudo consultar la relación", requestError.message);
+    }
+  };
+
+  const closeModal = () => {
+    viewRequestSequence.current += 1;
+    setModal(null);
+  };
 
   useEffect(() => {
     requestSequence.current += 1;
@@ -285,10 +336,13 @@ export default function RelationCatalog({
     ? scopedParentOptions
     : parentOptions;
   const selectedParent = effectiveParentOptions.find(
-    (option) => option.id === parentId,
+    (option) => String(option.id) === String(parentId),
   );
   const applicationScopeId =
     getOptionApplicationId(selectedParent) ?? selectedApplicationId;
+  const selectedApplication = applicationOptions.find(
+    (application) => String(application.id) === String(applicationScopeId),
+  );
   const replacementMenuItems = useMemo(() => {
     const parentApplicationId = getOptionApplicationId(selectedParent);
     const currentIds = new Set(records.map((record) => record.menuItemId ?? record.menu_item_id ?? record.id));
@@ -332,15 +386,16 @@ export default function RelationCatalog({
 
     if (modal?.mode === "create" && relationType === "role-menus") {
       scopedOptions.menus = (scopedOptions.menus ?? []).filter(
-        (option) => !activeIds.includes(option.id) && option.active !== false,
+        (option) => option.active !== false ||
+          modal.disabledOptionIds?.menuId?.includes(String(option.id)),
       );
     }
     return scopedOptions;
   }, [
-    activeIds,
     applicationOptions,
     applicationScoped,
     modal?.mode,
+    modal?.disabledOptionIds,
     options,
     relationType,
     selectedApplicationId,
@@ -465,12 +520,43 @@ export default function RelationCatalog({
     ? canRead
     : Boolean(parentId && canRead);
 
+  const openCreate = () => {
+    if (!requiresLoadedRelations) {
+      setModal({ mode: "create", record: null });
+      return;
+    }
+    try {
+      if (schema.createAssociation) {
+        const { field, identifier } = schema.createAssociation;
+        setModal({
+          mode: "create",
+          record: null,
+          disabledOptionIds: { [field]: getAssociatedRelationIds(records, identifier) },
+        });
+        return;
+      }
+      const { associatedIds, nextOrder } = getRelationCreateContext(
+        records,
+        "menu_item_id",
+        "display_order",
+      );
+      setModal({
+        mode: "create",
+        record: null,
+        createDefaults: { display_order: nextOrder },
+        disabledOptionIds: { menu_item_id: associatedIds },
+      });
+    } catch (error) {
+      snackbar.error("No se pudo abrir la asociación", error.message);
+    }
+  };
+
   return (
     <div className="catalog-page">
       {!applicationScoped && (
       <div className="catalog-toolbar">
         <label className="catalog-toolbar__control catalog-toolbar__search">
-          <span>{parentLabel}</span>
+          <span>{formatInputLabel(parentLabel)}</span>
           <select
             className="catalog-toolbar__field"
             value={parentId}
@@ -507,7 +593,7 @@ export default function RelationCatalog({
           }
           entityFilter={entityFilter}
           loading={loading}
-          onView={(record) => setModal({ mode: "view", record })}
+          onView={handleView}
           onEdit={(record) => setModal({ mode: "edit", record })}
           onStatus={(record) => setStatusRecord(record)}
           canEdit={canEdit}
@@ -518,8 +604,9 @@ export default function RelationCatalog({
               if (success) snackbar.info("Tabla actualizada", "Las relaciones se cargaron correctamente.");
             });
           }}
-          onCreate={() => setModal({ mode: "create", record: null })}
-          canCreate={canCreate && Boolean(parentId)}
+          onCreate={openCreate}
+          canCreate={canCreate && Boolean(parentId) &&
+            (!requiresLoadedRelations || (readVerified && !loading))}
           createLabel={schema.label}
           createAction="associate"
           onReplace={() => setReplaceOpen(true)}
@@ -538,11 +625,21 @@ export default function RelationCatalog({
           mode={modal.mode}
           schema={schema}
           parentLabel={parentLabel}
+          parentValue={selectedParent ? parentOptionLabel(selectedParent, relationType) : ""}
+          fixedCreateValues={{
+            applicationId: {
+              value: applicationScopeId,
+              label: selectedApplication ? getApplicationOptionLabel(selectedApplication) : "",
+            },
+          }}
+          createDefaults={modal.createDefaults}
+          disabledOptionIds={modal.disabledOptionIds}
           record={modal.record}
           options={editorOptions}
           selectedIds={activeIds}
           saving={saving}
-          onClose={() => setModal(null)}
+          onClose={closeModal}
+          detailLoading={modal.loading}
           onSubmit={modal.mode === "create" ? submitCreate : submitEdit}
         />
       )}

@@ -1,3 +1,55 @@
+export function readRelationIdentifier(record, field) {
+  const camelField = field.replace(/_([a-z])/g, (_, letter) =>
+    letter.toUpperCase(),
+  );
+  const entityField = field.replace(/_id$/, "");
+  const camelEntityField = entityField.replace(/_([a-z])/g, (_, letter) =>
+    letter.toUpperCase(),
+  );
+  return record?.[field] ?? record?.[camelField] ??
+    record?.[entityField]?.id ?? record?.[camelEntityField]?.id;
+}
+
+export function readRelationDetailQuery(record, fields = {}) {
+  return Object.fromEntries(
+    Object.entries(fields).map(([parameter, field]) => {
+      const value = readRelationIdentifier(record, field);
+      if (!value) {
+        throw new Error("No se pudo identificar la relación seleccionada.");
+      }
+      return [parameter, value];
+    }),
+  );
+}
+
+export function getAssociatedRelationIds(records, identifierField) {
+  return records.map((record) => {
+    const id = readRelationIdentifier(record, identifierField);
+    if (id == null || id === "") {
+      throw new Error("No se pudo identificar una relación existente.");
+    }
+    return String(id);
+  });
+}
+
+export function getRelationCreateContext(records, identifierField, orderField) {
+  const associatedIds = getAssociatedRelationIds(records, identifierField);
+  let maxOrder = -1;
+  for (const record of records) {
+    const rawOrder = record[orderField] ??
+      record[orderField.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())];
+    if (rawOrder == null || String(rawOrder).trim() === "") {
+      throw new Error("No se pudo identificar el orden de un elemento asociado.");
+    }
+    const order = Number(rawOrder);
+    if (!Number.isSafeInteger(order) || order < 0 || order === Number.MAX_SAFE_INTEGER) {
+      throw new Error("El orden de un elemento asociado no es válido.");
+    }
+    maxOrder = Math.max(maxOrder, order);
+  }
+  return { associatedIds, nextOrder: maxOrder + 1 };
+}
+
 function relationId(record, relationType) {
   if (relationType === "role-permissions") {
     return record.id;
@@ -20,8 +72,8 @@ function relationId(record, relationType) {
   return record.resourceId ?? record.resource_id ?? record.resource?.id;
 }
 
-export function normalizeRelationRecord(record, relationType) {
-  const id = relationId(record, relationType);
+export function normalizeRelationRecord(record, relationType, { preserveId = false } = {}) {
+  const id = preserveId ? record.id : relationId(record, relationType);
   const normalized = {
     ...record,
     id: id ?? record.id,

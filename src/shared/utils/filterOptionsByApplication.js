@@ -1,3 +1,12 @@
+export function getApplicationOptionLabel(application) {
+  return application.name ??
+    application.external_name ??
+    application.externalName ??
+    application.code ??
+    application.internal_name ??
+    application.id;
+}
+
 export function getOptionApplicationId(option) {
   if (option === null || typeof option !== "object") return undefined;
 

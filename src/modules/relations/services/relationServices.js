@@ -28,14 +28,58 @@ function createRelationService(path) {
   };
 }
 
-export const rolePermissionsService = createRelationService("roles/{id}/permissions");
-export const roleMenusService = createRelationService("roles/{id}/menus");
-export const roleModulesService = createRelationService("roles/{id}/modules");
-export const moduleResourcesService = createRelationService("modules/{id}/resources");
+export const rolePermissionsService = {
+  ...createRelationService("roles/{id}/permissions"),
+  getDetails(roleId, permissionId, { resourceId } = {}) {
+    if (!resourceId) {
+      throw new Error("No se pudo identificar el recurso asociado.");
+    }
+    const query = new URLSearchParams({ resourceId });
+    return apiRequest(
+      `/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId)}?${query}`,
+    );
+  },
+};
+export const roleMenusService = {
+  ...createRelationService("roles/{id}/menus"),
+  getDetails(roleId, menuId) {
+    return apiRequest(
+      `/roles/${encodeURIComponent(roleId)}/menus/${encodeURIComponent(menuId)}`,
+    );
+  },
+};
+export const roleModulesService = {
+  ...createRelationService("roles/{id}/modules"),
+  getDetails(roleId, moduleId) {
+    return apiRequest(
+      `/roles/${encodeURIComponent(roleId)}/modules/${encodeURIComponent(moduleId)}`,
+    );
+  },
+};
+export const moduleResourcesService = {
+  ...createRelationService("modules/{id}/resources"),
+  getDetails(moduleId, resourceId) {
+    return apiRequest(
+      `/modules/${encodeURIComponent(moduleId)}/resources/${encodeURIComponent(resourceId)}`,
+    );
+  },
+};
 
-export const userRolesService = createRelationService("users/{id}/roles");
+export const userRolesService = {
+  ...createRelationService("users/{id}/roles"),
+  getDetails(userId, roleId) {
+    return apiRequest(
+      `/users/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleId)}`,
+    );
+  },
+};
 
 export const menuElementsService = {
+  getDetails(menuId, menuItemId) {
+    return apiRequest(
+      `/menus/${encodeURIComponent(menuId)}/menuItems/${encodeURIComponent(menuItemId)}`,
+    );
+  },
   getAll(menuId) {
     const basePath = `/navigation/menus/${encodeURIComponent(menuId)}/items`;
     const relationKey = (record) =>

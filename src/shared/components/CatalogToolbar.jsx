@@ -1,4 +1,6 @@
 import { Columns3, Download, Link2, Plus, RefreshCw } from "lucide-react";
+import { getApplicationOptionLabel } from "../utils/filterOptionsByApplication";
+import { formatInputLabel } from "../utils/formatInputLabel";
 
 export default function CatalogToolbar({
   catalogType,
@@ -64,12 +66,7 @@ export default function CatalogToolbar({
             <option value="">Seleccione una aplicación...</option>
             {applications.map((application) => (
               <option key={application.id} value={application.id}>
-                {application.name ??
-                  application.external_name ??
-                  application.externalName ??
-                  application.code ??
-                  application.internal_name ??
-                  application.id}
+                {getApplicationOptionLabel(application)}
               </option>
             ))}
           </select>
@@ -80,7 +77,7 @@ export default function CatalogToolbar({
         <>
       {showEntityFilter && (
         <label className="catalog-toolbar__control catalog-toolbar__entity">
-          <span>{entityFilter.label}</span>
+          <span>{formatInputLabel(entityFilter.label)}</span>
           <select
             className="catalog-toolbar__field"
             value={entityFilter.value}
@@ -156,7 +153,7 @@ export default function CatalogToolbar({
               value={columnSearch}
               onChange={(event) => onColumnSearch(event.target.value)}
               placeholder="Buscar columnas..."
-              aria-label="Buscar columnas"
+              aria-label="Buscar Columnas"
             />
             <div className="catalog-columns-selector__list">
               {filteredColumns.length === 0 ? (
@@ -176,7 +173,7 @@ export default function CatalogToolbar({
                       checked={visibleColumns.includes(column)}
                       onChange={() => onVisibleColumns(column)}
                     />
-                    <span>{labelFor(column)}</span>
+                    <span>{formatInputLabel(labelFor(column))}</span>
                   </label>
                 ))
               )}

@@ -893,6 +893,60 @@
         ]
       }
     },
+    "/api/v1/roles/{id}/permissions/{permissionId}": {
+      "get": {
+        "description": "Devuelve el registro de public.role_permissions del rol y permiso indicados, activo o inactivo. Si el permiso está asignado a varios recursos, use resourceId para desambiguar.",
+        "operationId": "RolesController_getRolePermission",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID del rol",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "permissionId",
+            "required": true,
+            "in": "path",
+            "description": "UUID del permiso",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asignación rol-permiso obtenida correctamente."
+          },
+          "404": {
+            "description": "Rol o asignación no encontrada."
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Consultar una asignación rol-permiso",
+        "tags": [
+          "Roles"
+        ]
+      }
+    },
     "/api/v1/roles/{id}/menus": {
       "get": {
         "operationId": "RolesController_getRoleMenus",
@@ -930,7 +984,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Asignaciones de menú del rol: id es la llave primaria de la asignación y menu_id identifica el menú."
+            "description": "Asignaciones de menú del rol: id es la llave primaria de la asignación, menu_id identifica el menú; incluye role_name, menu_name y application_name."
           }
         },
         "security": [
@@ -1023,6 +1077,50 @@
           }
         ],
         "summary": "Reemplazar todos los menús asignados al rol",
+        "tags": [
+          "Roles"
+        ]
+      }
+    },
+    "/api/v1/roles/{id}/menus/{menuId}": {
+      "get": {
+        "operationId": "RolesController_getRoleMenu",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID del rol",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuId",
+            "required": true,
+            "in": "path",
+            "description": "UUID del menú",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asignación rol-menú obtenida correctamente."
+          },
+          "404": {
+            "description": "Rol o asignación no encontrada."
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Consultar una asignación rol-menú",
         "tags": [
           "Roles"
         ]
@@ -1306,6 +1404,50 @@
           }
         ],
         "summary": "Reemplazar módulos del rol",
+        "tags": [
+          "Roles"
+        ]
+      }
+    },
+    "/api/v1/roles/{id}/modules/{moduleId}": {
+      "get": {
+        "operationId": "RolesController_getRoleModule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID del rol",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "moduleId",
+            "required": true,
+            "in": "path",
+            "description": "UUID del módulo",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asignación rol-módulo obtenida correctamente."
+          },
+          "404": {
+            "description": "Rol o asignación no encontrada."
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Consultar una asignación rol-módulo",
         "tags": [
           "Roles"
         ]
@@ -2938,7 +3080,7 @@
                 "example": {
                   "id": "550e8400-e29b-41d4-a716-446655440001",
                   "internal_name": "menu_item_portfolio_e_home",
-                  "nombre": "Inicio",
+                  "external_name": "Inicio",
                   "route": "/",
                   "icon": "home",
                   "active": true,
@@ -3028,7 +3170,7 @@
     },
     "/api/v1/navigation/menus/{id}/items": {
       "get": {
-        "description": "\n    El campo id corresponde a la llave primaria de menu_items, igual que\n    menu_item_id. Se incluyen menu_id, menu_name, menu_item_name, description\n    y display_order; description y display_order pertenecen a la asociación.\n\n    Por defecto retorna únicamente asociaciones menú-item activas. El filtro\n    y el campo active de la respuesta corresponden a menu_menu_items.active,\n    independientemente del estado del Menu Item.\n\n    Filtros:\n\n    - active=true: retorna asociaciones activas.\n    - active=false: retorna asociaciones inactivas.\n    - includeInactive=true: retorna ambas (prevalece sobre active).\n    - applicationId: debe coincidir con la aplicación del menú; si no, retorna [].\n    - search: busca por nombre interno o visible.\n\n    El orden se mantiene por displayOrder de la relación.\n\n    Permiso requerido:\n\n    IAM / NAVIGATION / 444\n  ",
+        "description": "\n    El campo id corresponde a la llave primaria de la asociación (menu_menu_items),\n    al igual que applicationId, active, description, display_order y los campos de\n    auditoría. Solo menu_name, menu_item_name y application_name provienen de\n    tablas externas (menus, menu_items y applications).\n\n    Por defecto retorna únicamente asociaciones menú-item activas. El filtro\n    y el campo active de la respuesta corresponden a menu_menu_items.active,\n    independientemente del estado del Menu Item.\n\n    Filtros:\n\n    - active=true: retorna asociaciones activas.\n    - active=false: retorna asociaciones inactivas.\n    - includeInactive=true: retorna ambas (prevalece sobre active).\n    - applicationId: debe coincidir con la aplicación del menú; si no, retorna [].\n    - search: busca por nombre interno o visible.\n\n    El orden se mantiene por displayOrder de la relación.\n\n    Permiso requerido:\n\n    IAM / NAVIGATION / 444\n  ",
         "operationId": "NavigationController_findMenuItems",
         "parameters": [
           {
@@ -3365,6 +3507,59 @@
           }
         ],
         "summary": "Consultar relaciones del menú",
+        "tags": [
+          "Menus"
+        ]
+      }
+    },
+    "/api/v1/menus/{id}/menuItems/{menuItemId}": {
+      "get": {
+        "operationId": "MenusCatalogController_getMenuItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID del menú",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "menuItemId",
+            "required": true,
+            "in": "path",
+            "description": "UUID del menu item",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Relación menú-menu item obtenida correctamente."
+          },
+          "400": {
+            "description": "Un identificador no es un UUID válido."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permisos insuficientes."
+          },
+          "404": {
+            "description": "Menú o relación no encontrada."
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Consultar una relación menú-menu item",
         "tags": [
           "Menus"
         ]
@@ -4071,6 +4266,54 @@
           }
         ],
         "summary": "Reemplazar roles del usuario",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/roles/{roleId}": {
+      "get": {
+        "description": "Devuelve el registro de public.user_roles del usuario y rol indicados, activo o inactivo.",
+        "operationId": "UsersController_getUserRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID del usuario",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "roleId",
+            "required": true,
+            "in": "path",
+            "description": "UUID del rol",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asignación obtenida correctamente"
+          },
+          "403": {
+            "description": "Permisos insuficientes"
+          },
+          "404": {
+            "description": "Usuario o asignación no encontrada"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Consultar una asignación usuario-rol",
         "tags": [
           "Users"
         ]
@@ -4815,6 +5058,50 @@
           }
         ],
         "summary": "Reemplazar recursos del módulo",
+        "tags": [
+          "Modules"
+        ]
+      }
+    },
+    "/api/v1/modules/{id}/resources/{resourceId}": {
+      "get": {
+        "operationId": "ModulesController_getModuleResource",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID del módulo",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceId",
+            "required": true,
+            "in": "path",
+            "description": "UUID del recurso",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asignación módulo-recurso obtenida correctamente."
+          },
+          "404": {
+            "description": "Módulo o asignación no encontrada."
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Consultar una asignación módulo-recurso",
         "tags": [
           "Modules"
         ]
@@ -8307,7 +8594,7 @@
             "type": "string",
             "maxLength": 100
           },
-          "nombre": {
+          "external_name": {
             "type": "string",
             "maxLength": 150
           },
@@ -8365,7 +8652,7 @@
         "required": [
           "id",
           "internal_name",
-          "nombre",
+          "external_name",
           "active",
           "applicationId"
         ]
@@ -8375,28 +8662,47 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
-          },
-          "route": {
-            "type": "object",
-            "nullable": true
-          },
-          "icon": {
-            "type": "object",
-            "nullable": true
-          },
-          "active": {
-            "type": "boolean",
-            "description": "Estado de la asociación entre el menú y el Menu Item."
-          },
-          "moduleId": {
-            "type": "object",
             "format": "uuid",
-            "nullable": true
+            "description": "Llave primaria de la asociación menú-elemento."
+          },
+          "menu_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador del menú."
+          },
+          "menu_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador del Menu Item."
           },
           "applicationId": {
             "type": "string",
             "format": "uuid"
+          },
+          "menu_name": {
+            "type": "string",
+            "description": "Nombre visible del menú."
+          },
+          "menu_item_name": {
+            "type": "string",
+            "description": "Nombre visible del Menu Item."
+          },
+          "application_name": {
+            "type": "string",
+            "description": "Nombre de la aplicación vinculada por application_id."
+          },
+          "display_order": {
+            "type": "number",
+            "description": "Orden de la asociación dentro del menú."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Descripción de la asociación."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Estado de la asociación entre el menú y el Menu Item."
           },
           "created_by": {
             "type": "object",
@@ -8406,6 +8712,11 @@
           "created_at": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "ip_creation": {
+            "type": "object",
+            "maxLength": 45,
             "nullable": true
           },
           "updated_by": {
@@ -8418,54 +8729,23 @@
             "format": "date-time",
             "nullable": true
           },
-          "ip_creation": {
-            "type": "object",
-            "maxLength": 45,
-            "nullable": true
-          },
           "ip_update": {
             "type": "object",
             "maxLength": 45,
             "nullable": true
-          },
-          "menu_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Identificador del menú."
-          },
-          "menu_name": {
-            "type": "string",
-            "description": "Nombre visible del menú."
-          },
-          "menu_item_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Identificador del Menu Item."
-          },
-          "menu_item_name": {
-            "type": "string",
-            "description": "Nombre visible del Menu Item."
-          },
-          "description": {
-            "type": "string",
-            "nullable": true,
-            "description": "Descripción de la asociación."
-          },
-          "display_order": {
-            "type": "number",
-            "description": "Orden de la asociación dentro del menú."
           }
         },
         "required": [
           "id",
-          "active",
-          "applicationId",
           "menu_id",
-          "menu_name",
           "menu_item_id",
+          "applicationId",
+          "menu_name",
           "menu_item_name",
+          "application_name",
+          "display_order",
           "description",
-          "display_order"
+          "active"
         ]
       },
       "UpdateMenuItemDto": {

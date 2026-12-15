@@ -130,6 +130,10 @@ select option {
   color: var(--text-primary);
 }
 
+select option:disabled {
+  color: #64728c;
+}
+
 button {
   -webkit-tap-highlight-color: transparent;
 }
@@ -1917,6 +1921,11 @@ button:disabled {
   width: min(100%, 490px);
 }
 
+.catalog-modal--compact {
+  width: min(100%, 480px);
+  overflow: auto;
+}
+
 .catalog-modal--view {
   overflow: auto;
 }
@@ -1968,6 +1977,15 @@ button:disabled {
   display: grid;
   grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+.catalog-modal--compact .catalog-form--with-parent {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.catalog-modal--compact .catalog-form input:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .catalog-form--columns-1 {
@@ -2037,7 +2055,7 @@ button:disabled {
 
 .catalog-form input:hover,
 .catalog-form textarea:hover,
-.catalog-form select:hover {
+.catalog-form select:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
@@ -2073,7 +2091,7 @@ button:disabled {
   background-image: none;
 }
 
-.relation-select select:hover {
+.relation-select select:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--info) 72%, var(--border-medium));
   background: linear-gradient(
     135deg,
@@ -2335,6 +2353,10 @@ button:disabled {
   font-size: var(--font-xs);
   line-height: 1.2;
   text-transform: uppercase;
+}
+
+.catalog-modal--view .catalog-view-label {
+  text-transform: none;
 }
 
 .catalog-confirm-fields {
@@ -3211,4 +3233,25 @@ button:disabled {
 
 .active-group {
   background: rgba(59, 130, 246, 0.12);
+}
+
+select:disabled,
+.form-group select:disabled,
+.catalog-form select:disabled,
+.relation-select select:disabled,
+.catalog-filter select:disabled,
+.catalog-toolbar .catalog-toolbar__control > select.catalog-toolbar__field:disabled {
+  border-color: #39465b;
+  background-color: #111a2b;
+  color: var(--text-muted);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.relation-select select:disabled {
+  background-image: none;
+}
+
+.relation-select select:disabled + .relation-select__icon {
+  color: var(--text-muted);
 }

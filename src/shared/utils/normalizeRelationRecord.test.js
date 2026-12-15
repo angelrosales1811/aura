@@ -1,8 +1,131 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getDefaultTableColumnConfig } from "../config/defaultTableColumns.config.js";
+import { RELATION_SCHEMAS } from "../../modules/relations/config/relationSchemas.js";
 import { normalizeTableColumns } from "./normalizeTableColumns.js";
-import { normalizeRelationRecord } from "./normalizeRelationRecord.js";
+import {
+  getAssociatedRelationIds,
+  getRelationCreateContext,
+  normalizeRelationRecord,
+  readRelationDetailQuery,
+  readRelationIdentifier,
+} from "./normalizeRelationRecord.js";
+
+test("reads associated role IDs, including inactive records, without using assignment IDs", () => {
+  assert.deepEqual(getAssociatedRelationIds([
+    { id: "assignment-1", role_id: "role-1", active: true },
+    { id: "assignment-2", roleId: "role-2", active: false },
+    { id: "assignment-3", role: { id: "role-3" } },
+  ], "role_id"), ["role-1", "role-2", "role-3"]);
+  assert.deepEqual(getAssociatedRelationIds([], "role_id"), []);
+  assert.throws(() => getAssociatedRelationIds([{ id: "assignment" }], "role_id"), /identificar/);
+});
+
+test("derives associated IDs and next order from all menu relation rows", () => {
+  assert.deepEqual(getRelationCreateContext([], "menu_item_id", "display_order"), {
+    associatedIds: [],
+    nextOrder: 0,
+  });
+  assert.deepEqual(getRelationCreateContext([
+    { id: "assignment-1", menu_item_id: "item-1", display_order: 2, active: true },
+    { id: "assignment-2", menuItemId: "item-2", displayOrder: "9", active: false },
+    { menuItem: { id: "item-3" }, display_order: 0 },
+  ], "menu_item_id", "display_order"), {
+    associatedIds: ["item-1", "item-2", "item-3"],
+    nextOrder: 10,
+  });
+  assert.throws(
+    () => getRelationCreateContext([{ id: "assignment", display_order: 1 }], "menu_item_id", "display_order"),
+    /identificar/,
+  );
+  assert.throws(
+    () => getRelationCreateContext([{ menu_item_id: "item", display_order: "invalid" }], "menu_item_id", "display_order"),
+    /orden/,
+  );
+});
+
+test("requires the selected resource when building role-permission detail parameters", () => {
+  const { detailIdField, detailQueryFields: fields } =
+    RELATION_SCHEMAS["role-permissions"];
+  assert.equal(
+    readRelationIdentifier({ id: "assignment", permission_id: "permission" }, detailIdField),
+    "permission",
+  );
+  assert.equal(readRelationIdentifier({ id: "assignment" }, detailIdField), undefined);
+  assert.deepEqual(
+    readRelationDetailQuery({ id: "assignment", resource_id: "resource" }, fields),
+    { resourceId: "resource" },
+  );
+  assert.deepEqual(
+    readRelationDetailQuery({ resourceId: "other-resource" }, fields),
+    { resourceId: "other-resource" },
+  );
+  assert.deepEqual(
+    readRelationDetailQuery({ resource: { id: "resource" } }, fields),
+    { resourceId: "resource" },
+  );
+  assert.throws(
+    () => readRelationDetailQuery({ id: "assignment" }, fields),
+    /identificar la relación/,
+  );
+});
+
+test("reads the related module ID instead of the assignment ID", () => {
+  for (const record of [
+    { id: "assignment", module_id: "module" },
+    { id: "assignment", moduleId: "module" },
+    { id: "assignment", module: { id: "module" } },
+  ]) {
+    assert.equal(readRelationIdentifier(record, "module_id"), "module");
+  }
+  assert.equal(readRelationIdentifier({ id: "assignment" }, "module_id"), undefined);
+});
+
+test("reads the selected menu ID instead of the assignment ID", () => {
+  const field = RELATION_SCHEMAS["role-menus"].detailIdField;
+  for (const record of [
+    { id: "assignment", menu_id: "menu" },
+    { id: "assignment", menuId: "menu" },
+    { id: "assignment", menu: { id: "menu" } },
+  ]) {
+    assert.equal(readRelationIdentifier(record, field), "menu");
+  }
+  assert.equal(readRelationIdentifier({ id: "assignment" }, field), undefined);
+});
+
+test("uses the menu item ID for requests but preserves the detail assignment ID", () => {
+  const field = RELATION_SCHEMAS["menu-elements"].detailIdField;
+  for (const record of [
+    { id: "assignment", menu_item_id: "item" },
+    { id: "assignment", menuItemId: "item" },
+    { id: "assignment", menuItem: { id: "item" } },
+  ]) {
+    assert.equal(readRelationIdentifier(record, field), "item");
+  }
+  assert.equal(readRelationIdentifier({ id: "assignment" }, field), undefined);
+  const record = {
+    id: "assignment",
+    menu_item_id: "item",
+    displayOrder: 2,
+    menuItemName: "Elemento",
+  };
+  assert.equal(normalizeRelationRecord(record, "menu-elements").id, "item");
+  const detail = normalizeRelationRecord(record, "menu-elements", { preserveId: true });
+  assert.equal(detail.id, "assignment");
+  assert.equal(detail.display_order, 2);
+  assert.equal(detail.menu_item_name, "Elemento");
+});
+
+test("reads the related resource ID instead of the assignment ID", () => {
+  for (const record of [
+    { id: "assignment", resource_id: "resource" },
+    { id: "assignment", resourceId: "resource" },
+    { id: "assignment", resource: { id: "resource" } },
+  ]) {
+    assert.equal(readRelationIdentifier(record, "resource_id"), "resource");
+  }
+  assert.equal(readRelationIdentifier({ id: "assignment" }, "resource_id"), undefined);
+});
 
 test("keeps role-permission fields from the API without synthesizing names", () => {
   const normalized = normalizeRelationRecord({

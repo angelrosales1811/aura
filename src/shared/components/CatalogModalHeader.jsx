@@ -6,6 +6,7 @@ export default function CatalogModalHeader({
   record,
   copiedTarget,
   onCopy,
+  statusLabel,
 }) {
   const hasId = record && Object.prototype.hasOwnProperty.call(record, "id");
   const hasStatus =
@@ -29,18 +30,20 @@ export default function CatalogModalHeader({
             </div>
           )}
           {hasStatus && (
-            <span
-              className={`catalog-status${
-                active == null
-                  ? ""
-                  : active
-                    ? " catalog-status--active"
-                    : " catalog-status--inactive"
-              }`}
-              aria-label={`Status: ${active == null ? "Sin información" : active ? "Activo" : "Inactivo"}`}
-            >
-              {active == null ? "—" : active ? "Activo" : "Inactivo"}
-            </span>
+            <>
+              <span
+                className={`catalog-status${
+                  active == null
+                    ? ""
+                    : active
+                      ? " catalog-status--active"
+                      : " catalog-status--inactive"
+                }`}
+                aria-label={`Status: ${active == null ? "Sin información" : active ? "Activo" : "Inactivo"}`}
+              >
+                {active == null ? "—" : active ? "Activo" : "Inactivo"}
+              </span>
+            </>
           )}
         </div>
       )}

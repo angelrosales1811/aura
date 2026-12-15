@@ -3,7 +3,7 @@ export default function ViewFieldRows({ layout, renderField }) {
     <>
       {layout.firstRow.map(renderField)}
       {layout.rows.map((row) =>
-        row.length === 1 ? (
+        row.length === 1 && !layout.forceRows ? (
           renderField(row[0])
         ) : (
           <div

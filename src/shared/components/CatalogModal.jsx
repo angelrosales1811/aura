@@ -25,6 +25,8 @@ import { numberInputProps, parseNumberInput } from "../utils/numberInput";
 import { splitAuditColumns } from "../utils/auditColumns";
 import { getGridColumnSpan } from "../utils/getGridColumnSpan";
 import { layoutViewFields } from "../utils/layoutViewFields";
+import { formatInputLabel } from "../utils/formatInputLabel";
+import { isEmptyRequiredValue } from "../utils/isEmptyRequiredValue";
 import AuditFields from "./AuditFields";
 import CatalogModalHeader from "./CatalogModalHeader";
 import ViewFieldRows from "./ViewFieldRows";
@@ -130,6 +132,10 @@ export default function CatalogModal({
   }, [onClose, saving]);
 
   if (!isOpen) return null;
+
+  const isIncomplete = schema.required.some(
+    (field) => fields.includes(field) && isEmptyRequiredValue(values[field]),
+  );
 
   const setField = (field, value) => {
     setValues((current) => {
@@ -286,12 +292,12 @@ export default function CatalogModal({
         key={key}
       >
         <span className="catalog-view-label">
-          {getCatalogViewFieldLabel(
+          {formatInputLabel(getCatalogViewFieldLabel(
             catalogType,
             key,
             schema.fields[key]?.label ??
               (isResolvedIdentifier ? identifierLabel(key, config) : label),
-          )}
+          ))}
         </span>
         {content}
       </div>
@@ -402,7 +408,7 @@ export default function CatalogModal({
 
     return (
       <div className={getFieldClassName(field)} key={field}>
-        <label htmlFor={`catalog-${field}`}>{fieldConfig.label}</label>
+        <label htmlFor={`catalog-${field}`}>{formatInputLabel(fieldConfig.label)}</label>
         {control}
         {error && (
           <span id={`catalog-${field}-error`} className="catalog-field-error">
@@ -486,7 +492,7 @@ export default function CatalogModal({
               <button
                 type="submit"
                 className="catalog-primary"
-                disabled={saving}
+                disabled={saving || isIncomplete}
               >
                 {saving
                   ? "Guardando..."
