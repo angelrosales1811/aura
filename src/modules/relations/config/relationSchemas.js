@@ -1,6 +1,7 @@
 export const RELATION_SCHEMAS = {
   "role-permissions": {
     label: "Permiso del rol",
+    statusNameFields: ["role_name", "resource_name"],
     associationItemLabel: "Permiso",
     catalogType: "role-permissions",
     applicationScoped: true,
@@ -66,6 +67,7 @@ export const RELATION_SCHEMAS = {
   },
   "role-menus": {
     label: "Menú del rol",
+    statusNameFields: ["role_name", "menu_name"],
     associationItemLabel: "Menú",
     catalogType: "role-menus",
     applicationScoped: true,
@@ -104,6 +106,7 @@ export const RELATION_SCHEMAS = {
   },
   "role-modules": {
     label: "Módulo del rol",
+    statusNameFields: ["role_name", "module_name"],
     associationItemLabel: "Módulo",
     catalogType: "role-modules",
     applicationScoped: true,
@@ -145,6 +148,7 @@ export const RELATION_SCHEMAS = {
   },
   "module-resources": {
     label: "Recurso del módulo",
+    statusNameFields: ["module_name", "resource_name"],
     associationItemLabel: "Recurso",
     catalogType: "module-resources",
     applicationScoped: true,
@@ -184,6 +188,7 @@ export const RELATION_SCHEMAS = {
   },
   "user-roles": {
     label: "Rol del usuario",
+    statusNameFields: ["user_name", "role_name"],
     associationItemLabel: "Rol",
     catalogType: "user-roles",
     detailIdField: "role_id",
@@ -210,6 +215,7 @@ export const RELATION_SCHEMAS = {
   },
   "menu-elements": {
     label: "Elemento del menú",
+    statusNameFields: ["menu_name", "menu_item_name"],
     associationItemLabel: "Elemento",
     catalogType: "menu-elements",
     applicationScoped: true,

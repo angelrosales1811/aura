@@ -2355,7 +2355,8 @@ button:disabled {
   text-transform: uppercase;
 }
 
-.catalog-modal--view .catalog-view-label {
+.catalog-modal--view .catalog-view-label,
+.catalog-confirm-modal--administration .catalog-view-label {
   text-transform: none;
 }
 
@@ -2363,6 +2364,11 @@ button:disabled {
   display: grid;
   gap: var(--space-2);
   margin: var(--space-3) 0;
+}
+
+.catalog-confirm-information {
+  display: grid;
+  gap: var(--space-3);
 }
 
 .catalog-confirm-fields .catalog-warning {
@@ -2948,12 +2954,24 @@ button:disabled {
   -webkit-backdrop-filter: blur(6px);
 }
 
+.catalog-actions button.catalog-action--settings {
+  border-color: color-mix(in srgb, var(--warning) 58%, var(--border-medium));
+  background: color-mix(in srgb, var(--warning) 22%, transparent);
+  color: var(--brand-200);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
 .catalog-actions button.catalog-action--edit {
   border-color: color-mix(in srgb, var(--warning) 58%, var(--border-medium));
   background: color-mix(in srgb, var(--warning) 20%, transparent);
   color: #e7c783;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+}
+
+.catalog-actions button.catalog-action--settings {
+  color: #d4a24c;
 }
 
 .catalog-actions button.catalog-action--delete {
@@ -2979,6 +2997,16 @@ button:disabled {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
     0 0 0 2px color-mix(in srgb, var(--info) 22%, transparent),
+    0 4px 9px rgba(0, 0, 0, 0.3);
+}
+
+.catalog-actions button.catalog-action--settings:hover,
+.catalog-actions button.catalog-action--settings:focus-visible {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 36%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 2px color-mix(in srgb, var(--warning) 22%, transparent),
     0 4px 9px rgba(0, 0, 0, 0.3);
 }
 
@@ -3023,6 +3051,10 @@ button:disabled {
   color: var(--text-muted);
   font-size: var(--font-xs);
   text-transform: uppercase;
+}
+
+.catalog-cell-modal--administration .catalog-cell-modal__metadata dt {
+  text-transform: none;
 }
 
 .catalog-cell-modal__metadata dd {
@@ -3240,7 +3272,9 @@ select:disabled,
 .catalog-form select:disabled,
 .relation-select select:disabled,
 .catalog-filter select:disabled,
-.catalog-toolbar .catalog-toolbar__control > select.catalog-toolbar__field:disabled {
+.catalog-toolbar
+  .catalog-toolbar__control
+  > select.catalog-toolbar__field:disabled {
   border-color: #39465b;
   background-color: #111a2b;
   color: var(--text-muted);

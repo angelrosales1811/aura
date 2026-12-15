@@ -158,6 +158,7 @@ export default function CatalogPage({ catalogType }) {
           isOpen
           record={statusRecord}
           label={schema.label}
+          statusField={schema.statusField}
           saving={crud.saving}
           onClose={() => setStatusRecord(null)}
           onConfirm={() => confirmStatus(!statusRecord.active)}

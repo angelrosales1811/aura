@@ -53,9 +53,7 @@ POST crea o reactiva una sola asociacion segun el contrato del backend.
 
 Los endpoints son reemplazos completos. Se envia el estado final completo de las asociaciones del padre. Los elementos omitidos se desactivan segun el backend.
 
-En rol-permisos, el editor conserva todas las asociaciones activas distintas de la fila editada y reemplaza esa entrada con el nuevo recurso/permisos/aplicacion.
-
-En menus, modulos y recursos, el editor utiliza una seleccion multiple y envia todos los identificadores seleccionados.
+Las tablas de Relaciones no ofrecen edición ni reemplazo general. En Rol→Recursos→Permisos, la acción «Cambiar código» está disponible para relaciones activas con permiso de actualización: consulta la matriz vigente, conserva las demás relaciones activas y envía el reemplazo completo. La API no documenta control de concurrencia, por lo que un cambio simultáneo puede sobrescribirse.
 
 ## 9. Semantica de PATCH /status
 
@@ -131,15 +129,15 @@ Validar servicios, URLs, payloads, GET, POST, PUT, PATCH, seleccion de padres, f
 
 ## 21. Usuarios y menus
 
-Usuarios→Roles utiliza `GET/POST/PUT` en `/users/{id}/roles` y `PATCH` por estado. `PUT` reemplaza `{ roleIds }`; no se usa POST para editar.
+Usuarios→Roles utiliza `GET/POST` en `/users/{id}/roles` y `PATCH` por estado desde la interfaz. El endpoint `PUT` reemplaza `{ roleIds }`, pero no se expone en la tabla de Relaciones.
 
 Menú→Elementos utiliza `GET /navigation/menus/{id}/items`, `GET /navigation/menus/{menuId}/items/{menuItemId}`, `POST /navigation/menu-menu-items`, PATCH individual y PATCH de estado. El listado de elementos disponibles utiliza `GET /navigation/menu-items`; la asociación se crea enviando `menu_id`, `menu_item_id` y opcionalmente `display_order`.
 
-La edición individual de la relación usa PATCH con `display_order` y `description`. La operación de reemplazo usa PUT `{ items: [{ menu_item_id, display_order }] }`, confirma la acción y valida órdenes únicos y no negativos antes del envío.
+En Menú→Elementos, «Cambiar orden» usa PATCH individual para un orden libre. Si el orden corresponde a otra relación activa, consulta la lista vigente y realiza un intercambio mediante PUT `{ items: [{ menu_item_id, display_order }] }`, conservando las demás asociaciones activas. Los intercambios que involucren relaciones inactivas se bloquean; la API no documenta una operación transaccional para ellos. Los cambios simultáneos pueden sobrescribirse durante el reemplazo.
 
 ## 23. Catalogo de relaciones de menus
 
-`MenusRelationships.jsx` expone dos pestañas con `PageTabs`: Rol→Menús y Menú→Elementos. Reutiliza `RelationCatalog`, `CatalogTable`, `RelationEditor`, `StatusConfirmModal`, Snackbar y clases CSS existentes. La pestaña de elementos permite altas individuales, PATCH individual, PATCH de estado y reemplazo integral vía PUT. No se modificaron hojas de estilo.
+`MenusRelationships.jsx` expone dos pestañas con `PageTabs`: Rol→Menús y Menú→Elementos. Reutiliza `RelationCatalog`, `CatalogTable`, `RelationEditor`, `StatusConfirmModal`, Snackbar y clases CSS existentes. La pestaña de elementos permite altas individuales, cambios de estado y cambios de orden; no ofrece edición ni reemplazo general desde la tabla.
 
 ## 22. Tabs de relaciones
 

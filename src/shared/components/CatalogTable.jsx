@@ -3,19 +3,19 @@ import {
   ArrowDownUp,
   ArrowUp,
   Eye,
+  Pause,
   Pencil,
   RotateCcw,
-  Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getAdministrationTableColumns } from "../../modules/administration/config/administrationTableColumns";
 import { getDefaultTableColumnConfig } from "../config/defaultTableColumns.config";
+import { createXlsxArchive } from "../utils/createXlsxArchive";
 import {
   formatTableColumnValue,
   normalizeTableColumns,
   resolveTableColumnLabel,
 } from "../utils/normalizeTableColumns";
-import { createXlsxArchive } from "../utils/createXlsxArchive";
 import CatalogToolbar from "./CatalogToolbar";
 import CellValueModal from "./CellValueModal";
 import { LucideIconValue } from "./LucideIconInput";
@@ -130,6 +130,7 @@ export default function CatalogTable({
   onRefresh,
   canEdit = true,
   canStatus = true,
+  rowActions = [],
   onCreate,
   canCreate = false,
   createLabel,
@@ -197,8 +198,7 @@ export default function CatalogTable({
     [catalogType],
   );
   const columnMetadata = useMemo(
-    () =>
-      normalizeTableColumns(rows, columnConfig),
+    () => normalizeTableColumns(rows, columnConfig),
     [columnConfig, rows],
   );
   const availableColumns = useMemo(
@@ -218,10 +218,7 @@ export default function CatalogTable({
   );
   const getColumnLabel = (column) =>
     columnMetadataByKey.get(column)?.label ??
-    resolveTableColumnLabel(
-      column,
-      getAdministrationTableColumns(catalogType),
-    );
+    resolveTableColumnLabel(column, getAdministrationTableColumns(catalogType));
 
   const [columnPreference, setColumnPreference] = useState(() =>
     createColumnPreference(catalogType, defaultColumns, data),
@@ -406,7 +403,9 @@ export default function CatalogTable({
       let nextVisibleColumns;
 
       if (column === "all") {
-        nextVisibleColumns = [...new Set([...base.visibleColumns, ...availableColumns])];
+        nextVisibleColumns = [
+          ...new Set([...base.visibleColumns, ...availableColumns]),
+        ];
       } else if (column === "reset") {
         nextVisibleColumns = [...defaultColumns];
       } else {
@@ -536,155 +535,172 @@ export default function CatalogTable({
             </div>
           ) : (
             <table aria-label={`Catalogo de ${catalogType}`}>
-            <thead>
-              <tr>
-                {columns.map((column) => (
-                  <th
-                    key={column}
-                    scope="col"
-                    aria-sort={
-                      getSortForColumn(column)
-                        ? getSortForColumn(column).direction === "asc"
-                          ? "ascending"
-                          : "descending"
-                        : "none"
-                    }
-                  >
-                    <button
-                      className={`catalog-sort ${getSortForColumn(column) ? "is-sorted" : ""}`}
-                      type="button"
-                      onClick={() => changeSort(column)}
-                      title={
+              <thead>
+                <tr>
+                  {columns.map((column) => (
+                    <th
+                      key={column}
+                      scope="col"
+                      aria-sort={
                         getSortForColumn(column)
-                          ? `Prioridad ${getSortPriority(column)}: ${
-                              getSortForColumn(column).direction === "asc"
-                                ? "ascendente; pulsa para descendente"
-                                : "descendente; pulsa para desactivar"
-                            }`
-                          : "Sin orden; pulsa para ordenar ascendente"
+                          ? getSortForColumn(column).direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
                       }
                     >
-                      {getColumnLabel(column)}
-                      {getSortForColumn(column) ? (
-                        <span
-                          className="catalog-sort__indicator"
-                          aria-hidden="true"
-                        >
-                          {getSortForColumn(column).direction === "asc" ? (
-                            <ArrowUp size={14} />
-                          ) : (
-                            <ArrowDown size={14} />
-                          )}
-                          <span>{getSortPriority(column)}</span>
-                        </span>
-                      ) : (
-                        <ArrowDownUp
-                          className="catalog-sort__inactive"
-                          size={14}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  </th>
-                ))}
-                <th scope="col" className="catalog-actions-column">
-                  Acciones
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedRows.map((row, index) => (
-                <tr key={row.id ?? index}>
-                  {columns.map((column) => (
-                    <td key={column}>
-                      {column === "active" ? (
-                        <span
-                          className={`catalog-status ${row.active ? "catalog-status--active" : "catalog-status--inactive"}`}
-                        >
-                          {row.active ? "Activo" : "Inactivo"}
-                        </span>
-                      ) : column === "icon" ? (
-                        <LucideIconValue value={row.icon} iconOnly />
-                      ) : (
-                        (() => {
-                          const formatted = formatTableColumnValue(
-                            row[column],
-                            columnMetadataByKey.get(column),
-                          );
-                          const truncated = truncateValue(
-                            formatted,
-                            maxCharacters,
-                          );
-                          const needsModal =
-                            truncated !== formatted && formatted !== "—";
-                          return (
-                            <button
-                              type="button"
-                              className={`catalog-cell-value ${needsModal ? "catalog-cell-value--truncated" : ""} ${column === "id" ? "catalog-uuid" : ""}`}
-                              disabled={!needsModal}
-                              onClick={() =>
-                                needsModal &&
-                                setCellModal({
-                                  catalogType,
-                                  column,
-                                  value: row[column],
-                                })
-                              }
-                              title={
-                                needsModal ? "Ver valor completo" : undefined
-                              }
-                            >
-                              {truncated}
-                            </button>
-                          );
-                        })()
-                      )}
-                    </td>
-                  ))}
-                  <td className="catalog-actions">
-                    <button
-                      type="button"
-                      className="tooltip catalog-action--view"
-                      data-tooltip="Ver"
-                      onClick={() => onView(row)}
-                      aria-label="Ver registro"
-                    >
-                      <Eye size={17} aria-hidden="true" />
-                    </button>
-                    {canEdit && (
                       <button
+                        className={`catalog-sort ${getSortForColumn(column) ? "is-sorted" : ""}`}
                         type="button"
-                        className="tooltip catalog-action--edit"
-                        data-tooltip="Editar"
-                        onClick={() => onEdit(row)}
-                        aria-label="Editar registro"
-                      >
-                        <Pencil size={17} aria-hidden="true" />
-                      </button>
-                    )}
-                    {canStatus && (
-                      <button
-                        type="button"
-                        className={`tooltip ${row.active ? "catalog-action--delete" : "catalog-action--restore"}`}
-                        data-tooltip={row.active ? "Desactivar" : "Reactivar"}
-                        onClick={() => onStatus(row)}
-                        aria-label={
-                          row.active
-                            ? "Desactivar registro"
-                            : "Reactivar registro"
+                        onClick={() => changeSort(column)}
+                        title={
+                          getSortForColumn(column)
+                            ? `Prioridad ${getSortPriority(column)}: ${
+                                getSortForColumn(column).direction === "asc"
+                                  ? "ascendente; pulsa para descendente"
+                                  : "descendente; pulsa para desactivar"
+                              }`
+                            : "Sin orden; pulsa para ordenar ascendente"
                         }
                       >
-                        {row.active ? (
-                          <Trash2 size={17} aria-hidden="true" />
+                        {getColumnLabel(column)}
+                        {getSortForColumn(column) ? (
+                          <span
+                            className="catalog-sort__indicator"
+                            aria-hidden="true"
+                          >
+                            {getSortForColumn(column).direction === "asc" ? (
+                              <ArrowUp size={14} />
+                            ) : (
+                              <ArrowDown size={14} />
+                            )}
+                            <span>{getSortPriority(column)}</span>
+                          </span>
                         ) : (
-                          <RotateCcw size={17} aria-hidden="true" />
+                          <ArrowDownUp
+                            className="catalog-sort__inactive"
+                            size={14}
+                            aria-hidden="true"
+                          />
                         )}
                       </button>
-                    )}
-                  </td>
+                    </th>
+                  ))}
+                  <th scope="col" className="catalog-actions-column">
+                    Acciones
+                  </th>
                 </tr>
-              ))}
-            </tbody>
+              </thead>
+              <tbody>
+                {paginatedRows.map((row, index) => (
+                  <tr key={row.id ?? index}>
+                    {columns.map((column) => (
+                      <td key={column}>
+                        {column === "active" ? (
+                          <span
+                            className={`catalog-status ${row.active ? "catalog-status--active" : "catalog-status--inactive"}`}
+                          >
+                            {row.active ? "Activo" : "Inactivo"}
+                          </span>
+                        ) : column === "icon" ? (
+                          <LucideIconValue value={row.icon} iconOnly />
+                        ) : (
+                          (() => {
+                            const formatted = formatTableColumnValue(
+                              row[column],
+                              columnMetadataByKey.get(column),
+                            );
+                            const truncated = truncateValue(
+                              formatted,
+                              maxCharacters,
+                            );
+                            const needsModal =
+                              truncated !== formatted && formatted !== "—";
+                            return (
+                              <button
+                                type="button"
+                                className={`catalog-cell-value ${needsModal ? "catalog-cell-value--truncated" : ""} ${column === "id" ? "catalog-uuid" : ""}`}
+                                disabled={!needsModal}
+                                onClick={() =>
+                                  needsModal &&
+                                  setCellModal({
+                                    catalogType,
+                                    column,
+                                    value: row[column],
+                                  })
+                                }
+                                title={
+                                  needsModal ? "Ver valor completo" : undefined
+                                }
+                              >
+                                {truncated}
+                              </button>
+                            );
+                          })()
+                        )}
+                      </td>
+                    ))}
+                    <td className="catalog-actions">
+                      <button
+                        type="button"
+                        className="catalog-action--view"
+                        title="Consultar"
+                        onClick={() => onView(row)}
+                        aria-label="Consultar registro"
+                      >
+                        <Eye size={17} aria-hidden="true" />
+                      </button>
+                      {rowActions.filter((action) => !action.isVisible || action.isVisible(row)).map((action) => (
+                        <button
+                          key={action.label}
+                          type="button"
+                          className={action.className}
+                          title={action.label}
+                          aria-label={action.label}
+                          disabled={action.disabled}
+                          onClick={() => action.onClick(row)}
+                        >
+                          <action.icon size={17} aria-hidden="true" />
+                        </button>
+                      ))}
+                      {canEdit && (
+                        <button
+                          type="button"
+                          className="catalog-action--edit"
+                          title="Editar"
+                          onClick={() => onEdit(row)}
+                          aria-label="Editar registro"
+                        >
+                          <Pencil size={17} aria-hidden="true" />
+                        </button>
+                      )}
+                      {canStatus && (
+                        <button
+                          type="button"
+                          className={
+                            row.active
+                              ? "catalog-action--delete"
+                              : "catalog-action--restore"
+                          }
+                          title={row.active ? "Desactivar" : "Reactivar"}
+                          onClick={() => onStatus(row)}
+                          aria-label={
+                            row.active
+                              ? "Desactivar registro"
+                              : "Reactivar registro"
+                          }
+                        >
+                          {row.active ? (
+                            <Pause size={17} aria-hidden="true" />
+                          ) : (
+                            <RotateCcw size={17} aria-hidden="true" />
+                          )}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           )}
         </div>

@@ -103,6 +103,7 @@ export const CATALOG_SCHEMAS = {
   },
   permissions: {
     label: "Permiso",
+    statusField: { name: "permission_code", label: "Código de permiso" },
     createFields: [
       "internal_name",
       "external_name",

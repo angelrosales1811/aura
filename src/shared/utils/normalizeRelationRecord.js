@@ -67,7 +67,7 @@ function relationId(record, relationType) {
     return record.id;
   }
   if (relationType === "menu-elements") {
-    return record.menuItemId ?? record.menu_item_id ?? record.menuItem?.id;
+    return record.id;
   }
   return record.resourceId ?? record.resource_id ?? record.resource?.id;
 }

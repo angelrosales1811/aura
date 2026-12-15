@@ -1,38 +1,58 @@
+import { Settings } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import CatalogTable from "./CatalogTable";
-import RelationEditor from "./RelationEditor";
-import StatusConfirmModal from "./StatusConfirmModal";
-import MenuItemsReplaceModal from "./MenuItemsReplaceModal";
-import { useSnackbar } from "./Snackbar";
-import { RELATION_SCHEMAS } from "../../modules/relations/config/relationSchemas";
 import { catalogServices } from "../../modules/administration/services/catalogServices";
+import { RELATION_SCHEMAS } from "../../modules/relations/config/relationSchemas";
 import { useAuthStore } from "../../services/auth/authStore";
-import { getCatalogPermissions } from "../utils/iamPermissions";
 import {
   filterOptionsByApplication,
   getApplicationOptionLabel,
   getOptionApplicationId,
 } from "../utils/filterOptionsByApplication";
+import { formatInputLabel } from "../utils/formatInputLabel";
+import { getCatalogPermissions } from "../utils/iamPermissions";
 import {
-  normalizeRelationRecord,
   getAssociatedRelationIds,
   getRelationCreateContext,
+  normalizeRelationRecord,
   readRelationDetailQuery,
   readRelationIdentifier,
 } from "../utils/normalizeRelationRecord";
-import { formatInputLabel } from "../utils/formatInputLabel";
+import CatalogTable from "./CatalogTable";
+import RelationEditor, { formatOptionLabelParts } from "./RelationEditor";
+import SelectConfirmModal from "./SelectConfirmModal";
+import NumberConfirmModal from "./NumberConfirmModal";
+import { getMenuOrderChange } from "../../modules/relations/services/menuElementOrder";
+import { useSnackbar } from "./Snackbar";
+import StatusConfirmModal from "./StatusConfirmModal";
 
 function parentOptionLabel(option, relationType) {
   if (relationType === "user-roles") {
-    return option.email ?? option.external_name ?? option.externalName ??
-      option.name ?? option.internal_name ?? option.id;
+    return (
+      option.email ??
+      option.external_name ??
+      option.externalName ??
+      option.name ??
+      option.internal_name ??
+      option.id
+    );
   }
   if (relationType === "menu-elements") {
-    return option.external_name ?? option.nombre ?? option.externalName ??
-      option.name ?? option.internal_name ?? option.id;
+    return (
+      option.external_name ??
+      option.nombre ??
+      option.externalName ??
+      option.name ??
+      option.internal_name ??
+      option.id
+    );
   }
-  return option.external_name ?? option.externalName ?? option.name ??
-    option.internal_name ?? option.id;
+  return (
+    option.external_name ??
+    option.externalName ??
+    option.name ??
+    option.internal_name ??
+    option.id
+  );
 }
 
 export default function RelationCatalog({
@@ -43,7 +63,6 @@ export default function RelationCatalog({
   loadParentOptions,
   service,
   options = {},
-  enableReplace = false,
 }) {
   const [parentId, setParentId] = useState("");
   const [selectedApplicationId, setSelectedApplicationId] = useState("");
@@ -55,30 +74,34 @@ export default function RelationCatalog({
   const [saving, setSaving] = useState(false);
   const [modal, setModal] = useState(null);
   const [statusRecord, setStatusRecord] = useState(null);
-  const [replaceOpen, setReplaceOpen] = useState(false);
-  const [applicationOptions, setApplicationOptions] = useState(options.applications ?? []);
-  const [applicationOptionsLoading, setApplicationOptionsLoading] = useState(false);
+  const [applicationOptions, setApplicationOptions] = useState(
+    options.applications ?? [],
+  );
+  const [applicationOptionsLoading, setApplicationOptionsLoading] =
+    useState(false);
   const snackbar = useSnackbar();
   const snackbarRef = useRef(snackbar);
   snackbarRef.current = snackbar;
   const profile = useAuthStore((state) => state.user);
   const schema = RELATION_SCHEMAS[relationType];
-  const requiresLoadedRelations = relationType === "menu-elements" || Boolean(schema.createAssociation);
+  const requiresLoadedRelations =
+    relationType === "menu-elements" || Boolean(schema.createAssociation);
   const requestSequence = useRef(0);
   const parentOptionsSequence = useRef(0);
   const viewRequestSequence = useRef(0);
   const applicationScoped = schema.applicationScoped === true;
 
-  const permissions = relationType === "module-resources"
-    ? getCatalogPermissions(profile, "modules")
-    : relationType === "user-roles"
-      ? getCatalogPermissions(profile, "users")
-      : relationType === "menu-elements"
-        ? getCatalogPermissions(profile, "navigation")
-        : getCatalogPermissions(profile, "roles");
-  const canRead = permissions.read || (relationType === "menu-elements" && readVerified);
+  const permissions =
+    relationType === "module-resources"
+      ? getCatalogPermissions(profile, "modules")
+      : relationType === "user-roles"
+        ? getCatalogPermissions(profile, "users")
+        : relationType === "menu-elements"
+          ? getCatalogPermissions(profile, "navigation")
+          : getCatalogPermissions(profile, "roles");
+  const canRead =
+    permissions.read || (relationType === "menu-elements" && readVerified);
   const canCreate = permissions.create;
-  const canEdit = permissions.update;
   const canStatus = permissions.status;
 
   useEffect(() => {
@@ -95,7 +118,8 @@ export default function RelationCatalog({
 
     let active = true;
     setApplicationOptionsLoading(true);
-    catalogServices.applications.getAll({ includeInactive: "true" })
+    catalogServices.applications
+      .getAll({ includeInactive: "true" })
       .then((applications) => {
         if (active) setApplicationOptions(applications);
       })
@@ -112,7 +136,9 @@ export default function RelationCatalog({
         if (active) setApplicationOptionsLoading(false);
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [options.applications, relationType]);
 
   useEffect(() => {
@@ -171,7 +197,8 @@ export default function RelationCatalog({
   const scopedParentOptions = useMemo(() => {
     if (!applicationScoped || !selectedApplicationId) return [];
     if (loadParentOptions) {
-      return applicationParentOptionsState.applicationId === selectedApplicationId
+      return applicationParentOptionsState.applicationId ===
+        selectedApplicationId
         ? filterOptionsByApplication(
             applicationParentOptionsState.options,
             selectedApplicationId,
@@ -200,7 +227,8 @@ export default function RelationCatalog({
       scopedParentOptionsLoading ||
       parentId ||
       scopedParentOptions.length !== 1
-    ) return;
+    )
+      return;
     const [onlyOption] = scopedParentOptions;
     if (onlyOption?.id) {
       setLoading(true);
@@ -260,12 +288,15 @@ export default function RelationCatalog({
     } catch (requestError) {
       if (requestSequence.current !== requestId) return false;
       setReadVerified(false);
-      snackbar.error("No se pudieron cargar las relaciones", requestError.message);
+      snackbarRef.current.error(
+        "No se pudieron cargar las relaciones",
+        requestError.message,
+      );
       return false;
     } finally {
       if (requestSequence.current === requestId) setLoading(false);
     }
-  }, [parentId, relationType, service, snackbar]);
+  }, [parentId, relationType, service]);
 
   const handleView = async (record) => {
     if (!schema.detailIdField) {
@@ -282,15 +313,22 @@ export default function RelationCatalog({
       if (!parentId || !relatedId) {
         throw new Error("No se pudo identificar la relación seleccionada.");
       }
-      const detailQuery = readRelationDetailQuery(record, schema.detailQueryFields);
+      const detailQuery = readRelationDetailQuery(
+        record,
+        schema.detailQueryFields,
+      );
       const detail = await service.getDetails(parentId, relatedId, detailQuery);
       if (viewRequestSequence.current !== requestId) return;
       if (!detail || typeof detail !== "object" || Array.isArray(detail)) {
-        throw new Error("La respuesta del detalle de la relación no es válida.");
+        throw new Error(
+          "La respuesta del detalle de la relación no es válida.",
+        );
       }
       setModal({
         mode: "view",
-        record: normalizeRelationRecord(detail, relationType, { preserveId: true }),
+        record: normalizeRelationRecord(detail, relationType, {
+          preserveId: true,
+        }),
         loading: false,
       });
     } catch (requestError) {
@@ -317,21 +355,6 @@ export default function RelationCatalog({
     refresh();
   }, [refresh]);
 
-  const activeIds = useMemo(
-    () => records
-      .filter((record) => record.active)
-      .map((record) =>
-        relationType === "role-menus"
-          ? record.menuId ?? record.menu_id ?? record.menu?.id ?? record.id
-          : relationType === "role-modules"
-          ? record.moduleId ?? record.module_id ?? record.id
-          : relationType === "module-resources"
-            ? record.resourceId ?? record.resource_id ?? record.id
-            : record.id,
-      )
-      .filter(Boolean),
-    [records, relationType],
-  );
   const effectiveParentOptions = applicationScoped
     ? scopedParentOptions
     : parentOptions;
@@ -343,30 +366,17 @@ export default function RelationCatalog({
   const selectedApplication = applicationOptions.find(
     (application) => String(application.id) === String(applicationScopeId),
   );
-  const replacementMenuItems = useMemo(() => {
-    const parentApplicationId = getOptionApplicationId(selectedParent);
-    const currentIds = new Set(records.map((record) => record.menuItemId ?? record.menu_item_id ?? record.id));
-    return (options.menuItems ?? []).filter((item) => {
-      if (
-        parentApplicationId &&
-        String(getOptionApplicationId(item) ?? "") !==
-          String(parentApplicationId)
-      ) return false;
-      if (currentIds.has(item.id)) return true;
-      if (item.active === false) return false;
-      return true;
-    });
-  }, [options.menuItems, parentId, parentOptions, records, selectedParent]);
   const editorOptions = useMemo(() => {
     const parentApplicationId =
       getOptionApplicationId(selectedParent) ?? selectedApplicationId;
-    const applicationOptionKeys = {
-      "role-permissions": ["resources"],
-      "role-menus": ["menus"],
-      "role-modules": ["modules"],
-      "module-resources": ["resources"],
-      "menu-elements": ["menuItems"],
-    }[relationType] ?? [];
+    const applicationOptionKeys =
+      {
+        "role-permissions": ["resources"],
+        "role-menus": ["menus"],
+        "role-modules": ["modules"],
+        "module-resources": ["resources"],
+        "menu-elements": ["menuItems"],
+      }[relationType] ?? [];
     const scopedOptions = { ...options };
 
     if (applicationScoped && parentApplicationId) {
@@ -386,7 +396,8 @@ export default function RelationCatalog({
 
     if (modal?.mode === "create" && relationType === "role-menus") {
       scopedOptions.menus = (scopedOptions.menus ?? []).filter(
-        (option) => option.active !== false ||
+        (option) =>
+          option.active !== false ||
           modal.disabledOptionIds?.menuId?.includes(String(option.id)),
       );
     }
@@ -406,75 +417,72 @@ export default function RelationCatalog({
     let payload;
     if (relationType === "role-permissions") payload = values;
     if (relationType === "role-menus") payload = { menuId: values.menuId };
-    if (relationType === "role-modules") payload = { moduleId: values.moduleId };
-    if (relationType === "module-resources") payload = { resourceId: values.resourceId };
+    if (relationType === "role-modules")
+      payload = { moduleId: values.moduleId };
+    if (relationType === "module-resources")
+      payload = { resourceId: values.resourceId };
     if (relationType === "user-roles") payload = { roleId: values.roleId };
-    if (relationType === "menu-elements") payload = {
-      menu_item_id: values.menu_item_id,
-      ...(values.display_order !== "" ? { display_order: values.display_order } : {}),
-    };
+    if (relationType === "menu-elements")
+      payload = {
+        menu_item_id: values.menu_item_id,
+        ...(values.display_order !== ""
+          ? { display_order: values.display_order }
+          : {}),
+      };
     setSaving(true);
     try {
       await service.create(parentId, payload);
       await refresh();
-      snackbar.success("Relación creada", "La asociación se creó correctamente.");
+      snackbar.success(
+        "Relación creada",
+        "La asociación se creó correctamente.",
+      );
       setModal(null);
     } finally {
       setSaving(false);
     }
   };
 
-  const submitEdit = async (values) => {
+  const submitCodeChange = async (permissionId) => {
+    if (
+      !options.permissions?.some(
+        (permission) => String(permission.id) === permissionId,
+      )
+    ) {
+      throw new Error("Seleccione un permiso válido.");
+    }
     setSaving(true);
     try {
-      if (relationType === "role-permissions") {
-        const current = records
-          .filter((record) => record.active)
-          .map((record) => ({
-            resourceId: record.resourceId ?? record.resource_id ?? record.resource?.id,
-            permissionId: record.permissionId ?? record.permission_id ?? record.permission?.id,
-            applicationId: record.applicationId ?? record.application_id ?? record.application?.id,
-          }))
-          .filter((item) => item.resourceId && item.permissionId && item.applicationId);
-        const oldResourceId = modal.record.resourceId ?? modal.record.resource_id ?? modal.record.resource?.id;
-        const next = current
-          .filter((item) => item.resourceId !== oldResourceId)
-          .concat([values])
-          .filter((item, index, all) =>
-            all.findIndex((candidate) => candidate.resourceId === item.resourceId) === index,
-          );
-        await service.update(parentId, { permissions: next });
-      } else if (relationType === "menu-elements") {
-        await service.update(parentId, modal.record.menuItemId ?? modal.record.menu_item_id ?? modal.record.id, {
-          display_order: values.display_order,
-          ...(values.description !== undefined ? { description: values.description } : {}),
-        });
-      } else if (relationType === "user-roles") {
-        await service.update(parentId, { roleIds: values.roleIds });
-      } else if (relationType === "role-menus") {
-        if (!window.confirm("El PUT reemplazara todos los menus asociados al rol. ¿Desea continuar?")) {
-          return;
-        }
-        await service.update(parentId, { menuIds: values.menuIds });
+      await service.changeCode(parentId, modal.record, permissionId);
+      const refreshed = await refresh();
+      if (refreshed) {
+        snackbar.success(
+          "Permiso actualizado",
+          "El código del permiso se cambió correctamente.",
+        );
       } else {
-        const field = schema.editFields[0];
-        await service.update(parentId, { [field]: values[field] });
+        snackbar.info(
+          "Permiso actualizado",
+          "Actualice la tabla para consultar el nuevo código.",
+        );
       }
-      await refresh();
-      snackbar.success("Relación actualizada", "La asociación se actualizó correctamente.");
       setModal(null);
     } finally {
       setSaving(false);
     }
   };
 
-  const submitReplacement = async (payload) => {
+  const submitOrderChange = async (order, conflict) => {
     setSaving(true);
     try {
-      await service.replace(parentId, payload);
-      await refresh();
-      snackbar.success("Elementos reemplazados", "La lista de elementos del menú se actualizó correctamente.");
-      setReplaceOpen(false);
+      await service.changeOrder(parentId, modal.record, order, conflict?.id);
+      const refreshed = await refresh();
+      if (refreshed) {
+        snackbar.success("Orden actualizado", "El orden de visualización se cambió correctamente.");
+      } else {
+        snackbar.info("Orden actualizado", "Actualice la tabla para consultar el nuevo orden.");
+      }
+      setModal(null);
     } finally {
       setSaving(false);
     }
@@ -483,20 +491,39 @@ export default function RelationCatalog({
   const confirmStatus = async (active) => {
     setSaving(true);
     try {
-      const relationId = relationType === "role-modules"
-        ? statusRecord.moduleId ?? statusRecord.module_id ?? statusRecord.id
-        : relationType === "module-resources"
-          ? statusRecord.resourceId ?? statusRecord.resource_id ?? statusRecord.id
-          : relationType === "role-permissions"
-            ? statusRecord.resourceId ?? statusRecord.resource_id ?? statusRecord.id
-            : relationType === "role-menus"
-              ? statusRecord.menuId ?? statusRecord.menu_id ?? statusRecord.menu?.id ?? statusRecord.id
-              : statusRecord.id;
+      const menuItemId =
+        relationType === "menu-elements"
+          ? readRelationIdentifier(statusRecord, "menu_item_id")
+          : undefined;
+      if (relationType === "menu-elements" && !menuItemId) {
+        throw new Error("No se pudo identificar el elemento de menú asociado.");
+      }
+      const relationId =
+        relationType === "role-modules"
+          ? (statusRecord.moduleId ?? statusRecord.module_id ?? statusRecord.id)
+          : relationType === "module-resources"
+            ? (statusRecord.resourceId ??
+              statusRecord.resource_id ??
+              statusRecord.id)
+            : relationType === "role-permissions"
+              ? (statusRecord.resourceId ??
+                statusRecord.resource_id ??
+                statusRecord.id)
+              : relationType === "role-menus"
+                ? (statusRecord.menuId ??
+                  statusRecord.menu_id ??
+                  statusRecord.menu?.id ??
+                  statusRecord.id)
+                : relationType === "menu-elements"
+                  ? menuItemId
+                  : statusRecord.id;
       await service.updateStatus(parentId, relationId, active);
       await refresh();
       snackbar.success(
         active ? "Relación reactivada" : "Relación desactivada",
-        active ? "La asociación quedó activa." : "La asociación quedó inactiva.",
+        active
+          ? "La asociación quedó activa."
+          : "La asociación quedó inactiva.",
       );
       setStatusRecord(null);
     } catch (requestError) {
@@ -531,7 +558,9 @@ export default function RelationCatalog({
         setModal({
           mode: "create",
           record: null,
-          disabledOptionIds: { [field]: getAssociatedRelationIds(records, identifier) },
+          disabledOptionIds: {
+            [field]: getAssociatedRelationIds(records, identifier),
+          },
         });
         return;
       }
@@ -554,26 +583,26 @@ export default function RelationCatalog({
   return (
     <div className="catalog-page">
       {!applicationScoped && (
-      <div className="catalog-toolbar">
-        <label className="catalog-toolbar__control catalog-toolbar__search">
-          <span>{formatInputLabel(parentLabel)}</span>
-          <select
-            className="catalog-toolbar__field"
-            value={parentId}
-            onChange={(event) =>
-              handleParentSelectionChange(event.target.value)
-            }
-            disabled={parentOptionsLoading}
-          >
-            <option value="">Seleccione...</option>
-            {parentOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {parentOptionLabel(option, relationType)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+        <div className="catalog-toolbar">
+          <label className="catalog-toolbar__control catalog-toolbar__search">
+            <span>{formatInputLabel(parentLabel)}</span>
+            <select
+              className="catalog-toolbar__field"
+              value={parentId}
+              onChange={(event) =>
+                handleParentSelectionChange(event.target.value)
+              }
+              disabled={parentOptionsLoading}
+            >
+              <option value="">Seleccione...</option>
+              {parentOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {parentOptionLabel(option, relationType)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       )}
 
       {shouldRenderTable ? (
@@ -587,31 +616,80 @@ export default function RelationCatalog({
             applicationScoped ? selectedApplicationId : undefined
           }
           onApplicationSelectionChange={
-            applicationScoped
-              ? handleApplicationSelectionChange
-              : undefined
+            applicationScoped ? handleApplicationSelectionChange : undefined
           }
           entityFilter={entityFilter}
           loading={loading}
           onView={handleView}
-          onEdit={(record) => setModal({ mode: "edit", record })}
+          rowActions={
+            relationType === "role-permissions" && permissions.update
+              ? [
+                  {
+                    label: "Cambiar Permiso",
+                    icon: Settings,
+                    className: "catalog-action--settings",
+                    isVisible: (record) => record.active === true,
+                    disabled: loading || parentOptionsLoading || !readVerified,
+                    onClick: (record) => {
+                      if (
+                        !record.id ||
+                        !readRelationIdentifier(record, "permission_id") ||
+                        !readRelationIdentifier(record, "resource_id") ||
+                        !readRelationIdentifier(record, "application_id")
+                      ) {
+                        snackbar.error(
+                          "No se pudo cambiar el código",
+                          "No se pudo identificar la relación seleccionada.",
+                        );
+                        return;
+                      }
+                      setModal({ mode: "change-code", record });
+                    },
+                  },
+                ]
+              : relationType === "menu-elements" && permissions.update
+                ? [{
+                    label: "Cambiar orden",
+                    icon: Settings,
+                    className: "catalog-action--settings",
+                    disabled: loading || !readVerified,
+                    onClick: (record) => {
+                      try {
+                        const { nextOrder } = getRelationCreateContext(
+                          records, "menu_item_id", "display_order",
+                        );
+                        if (!record.id || !readRelationIdentifier(record, "menu_item_id")) {
+                          throw new Error("No se pudo identificar la relación seleccionada.");
+                        }
+                        setModal({ mode: "change-order", record, suggestedOrder: nextOrder });
+                      } catch (error) {
+                        snackbar.error("No se pudo cambiar el orden", error.message);
+                      }
+                    },
+                  }]
+                : []
+          }
           onStatus={(record) => setStatusRecord(record)}
-          canEdit={canEdit}
+          canEdit={false}
           canStatus={canStatus}
           onRefresh={() => {
             if (!parentId) return;
             refresh().then((success) => {
-              if (success) snackbar.info("Tabla actualizada", "Las relaciones se cargaron correctamente.");
+              if (success)
+                snackbar.info(
+                  "Tabla actualizada",
+                  "Las relaciones se cargaron correctamente.",
+                );
             });
           }}
           onCreate={openCreate}
-          canCreate={canCreate && Boolean(parentId) &&
-            (!requiresLoadedRelations || (readVerified && !loading))}
+          canCreate={
+            canCreate &&
+            Boolean(parentId) &&
+            (!requiresLoadedRelations || (readVerified && !loading))
+          }
           createLabel={schema.label}
           createAction="associate"
-          onReplace={() => setReplaceOpen(true)}
-          canReplace={enableReplace && canEdit && Boolean(parentId)}
-          replaceLabel="Reemplazar elementos del menú"
         />
       ) : (
         <div className="empty-state" role="status">
@@ -619,28 +697,94 @@ export default function RelationCatalog({
         </div>
       )}
 
-      {modal && (
+      {modal && modal.mode !== "change-code" && modal.mode !== "change-order" && (
         <RelationEditor
           isOpen
           mode={modal.mode}
           schema={schema}
           parentLabel={parentLabel}
-          parentValue={selectedParent ? parentOptionLabel(selectedParent, relationType) : ""}
+          parentValue={
+            selectedParent
+              ? parentOptionLabel(selectedParent, relationType)
+              : ""
+          }
           fixedCreateValues={{
             applicationId: {
               value: applicationScopeId,
-              label: selectedApplication ? getApplicationOptionLabel(selectedApplication) : "",
+              label: selectedApplication
+                ? getApplicationOptionLabel(selectedApplication)
+                : "",
             },
           }}
           createDefaults={modal.createDefaults}
           disabledOptionIds={modal.disabledOptionIds}
           record={modal.record}
           options={editorOptions}
-          selectedIds={activeIds}
           saving={saving}
           onClose={closeModal}
           detailLoading={modal.loading}
-          onSubmit={modal.mode === "create" ? submitCreate : submitEdit}
+          onSubmit={submitCreate}
+        />
+      )}
+
+      {modal?.mode === "change-code" && (
+        <SelectConfirmModal
+          title="Cambiar Permiso"
+          information={
+            <div className="catalog-confirm-information">
+              <div>Se cambiará el Código del Permiso</div>
+              <div>
+                <strong>Recurso:</strong> {modal.record.resource_name ?? "—"}
+              </div>
+              <div>
+                <strong>Rol:</strong> {modal.record.role_name ?? "—"}
+              </div>
+            </div>
+          }
+          // warning="Se reemplazará la matriz de permisos del rol; los cambios simultáneos podrían sobrescribirse."
+          label="Permiso"
+          options={options.permissions ?? []}
+          currentId={readRelationIdentifier(modal.record, "permission_id")}
+          optionLabel={(option) =>
+            formatOptionLabelParts(
+              option,
+              schema.fields.permissionId.createOptionLabelParts,
+            ) || String(option.id)
+          }
+          saving={saving}
+          onClose={closeModal}
+          onSubmit={submitCodeChange}
+        />
+      )}
+
+      {modal?.mode === "change-order" && (
+        <NumberConfirmModal
+          title="Cambiar orden"
+          information={
+            <div className="catalog-confirm-information">
+              <div>Se cambiará el orden de visualización</div>
+              <div><strong>Elemento:</strong> {modal.record.menu_item_name ?? "—"}</div>
+              <div><strong>Menú:</strong> {modal.record.menu_name ?? "—"}</div>
+            </div>
+          }
+          label="Orden de visualización"
+          suggestion={modal.suggestedOrder}
+          validate={(order) => {
+            try {
+              const { conflict } = getMenuOrderChange(records, modal.record, order);
+              return {
+                conflict,
+                warning: conflict
+                  ? `Se intercambiará el orden con ${conflict.menu_item_name ?? "—"}.`
+                  : undefined,
+              };
+            } catch (error) {
+              return { error: error.message };
+            }
+          }}
+          saving={saving}
+          onClose={closeModal}
+          onSubmit={submitOrderChange}
         />
       )}
 
@@ -649,19 +793,10 @@ export default function RelationCatalog({
           isOpen
           record={statusRecord}
           label={schema.label}
+          nameFields={schema.statusNameFields}
           saving={saving}
           onClose={() => setStatusRecord(null)}
           onConfirm={() => confirmStatus(statusRecord.active !== true)}
-        />
-      )}
-      {replaceOpen && relationType === "menu-elements" && (
-        <MenuItemsReplaceModal
-          isOpen
-          items={replacementMenuItems}
-          records={records}
-          saving={saving}
-          onClose={() => setReplaceOpen(false)}
-          onSubmit={submitReplacement}
         />
       )}
     </div>

@@ -109,7 +109,7 @@ test("uses the menu item ID for requests but preserves the detail assignment ID"
     displayOrder: 2,
     menuItemName: "Elemento",
   };
-  assert.equal(normalizeRelationRecord(record, "menu-elements").id, "item");
+  assert.equal(normalizeRelationRecord(record, "menu-elements").id, "assignment");
   const detail = normalizeRelationRecord(record, "menu-elements", { preserveId: true });
   assert.equal(detail.id, "assignment");
   assert.equal(detail.display_order, 2);

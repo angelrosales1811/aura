@@ -57,7 +57,6 @@ function MenuElementsCatalog() {
       parentOptionsLoading={loading}
       service={menuElementsService}
       options={{ menuItems: options.menuItems ?? [] }}
-      enableReplace
     />
   );
 }

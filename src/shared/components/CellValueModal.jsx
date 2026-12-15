@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Copy } from "lucide-react";
 import { useSnackbar } from "./Snackbar";
+import { formatInputLabel } from "../utils/formatInputLabel";
 
 function serializeValue(value) {
   if (value === null || value === undefined) return "—";
@@ -47,6 +48,8 @@ export default function CellValueModal({
 
   if (!isOpen) return null;
 
+  const isAdministration = Object.prototype.hasOwnProperty.call(catalogNames, catalogType);
+
   const handleCopy = async () => {
     setCopyMessage("");
     setCopyError(false);
@@ -72,7 +75,7 @@ export default function CellValueModal({
     >
       <section
         ref={dialogRef}
-        className="modal catalog-cell-modal"
+        className={`modal catalog-cell-modal${isAdministration ? " catalog-cell-modal--administration" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="catalog-cell-modal-title"
@@ -80,12 +83,12 @@ export default function CellValueModal({
         <h2 id="catalog-cell-modal-title">Valor completo</h2>
         <dl className="catalog-cell-modal__metadata">
           <div>
-            <dt>Catalogo</dt>
+            <dt>{isAdministration ? "Catálogo" : "Catalogo"}</dt>
             <dd>{catalogNames[catalogType] ?? catalogType}</dd>
           </div>
           <div>
             <dt>Campo</dt>
-            <dd>{column}</dd>
+            <dd>{isAdministration ? formatInputLabel(column) : column}</dd>
           </div>
         </dl>
         <pre className="catalog-cell-modal__value" tabIndex="0">

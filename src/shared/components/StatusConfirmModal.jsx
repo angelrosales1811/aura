@@ -1,15 +1,20 @@
 import { useEffect, useRef } from "react";
+import { formatInputLabel } from "../utils/formatInputLabel";
 
 export default function StatusConfirmModal({
   isOpen,
   record,
   label,
+  nameFields,
+  statusField,
   saving,
   onClose,
   onConfirm,
 }) {
   const confirmRef = useRef(null);
   const active = record?.active === true;
+  const isAdministration = !Array.isArray(nameFields);
+  const isRelationDeactivation = active && !isAdministration;
 
   useEffect(() => {
     confirmRef.current?.focus();
@@ -31,33 +36,67 @@ export default function StatusConfirmModal({
       }}
     >
       <section
-        className="modal catalog-modal catalog-modal--sm catalog-confirm-modal"
+        className={`modal catalog-modal catalog-modal--sm catalog-confirm-modal${isAdministration ? " catalog-confirm-modal--administration" : ""}`}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="status-confirm-title"
       >
         <h2 id="status-confirm-title">
-          {active ? `Desactivar ${label}` : `Reactivar ${label}`}
+          {isRelationDeactivation
+            ? "Desactivar"
+            : `${active ? "Desactivar" : "Reactivar"} ${label}`}
         </h2>
         <hr className="double" />
         <div className="catalog-confirm-fields">
-          <div className="form-group catalog-view-field">
-            <span className="catalog-view-label">{label}</span>
-            <div className="catalog-view-value">
-              {record.external_name ??
-                record.name ??
-                record.internal_name ??
-                record.code ??
-                record.id}
+          {isRelationDeactivation ? (
+            <>
+              <label className="form-group">
+                <span>ID de la Relación</span>
+                <input value={record.id ?? "—"} readOnly />
+              </label>
+              <label className="form-group">
+                <span>Relación</span>
+                <input
+                  value={nameFields
+                    .map((field) => record[field] ?? "—")
+                    .join(" - ")}
+                  readOnly
+                />
+              </label>
+            </>
+          ) : (
+            <div className="form-group catalog-view-field">
+              <span className="catalog-view-label">
+                {isAdministration ? formatInputLabel(label) : label}
+              </span>
+              <div className="catalog-view-value">
+                {record.external_name ??
+                  record.name ??
+                  record.internal_name ??
+                  record.code ??
+                  record.id}
+              </div>
             </div>
-          </div>
-          <div className="form-group catalog-view-field">
-            <span className="catalog-view-label">Información</span>
-            <div className="catalog-warning">
-              Esta accion cambia el estado logico y puede afectar permisos,
-              relaciones o RBAC.
+          )}
+          {active && statusField && (
+            <div className="form-group catalog-view-field">
+              <span className="catalog-view-label">
+                {formatInputLabel(statusField.label)}
+              </span>
+              <div className="catalog-view-value">
+                {record[statusField.name] ?? "—"}
+              </div>
             </div>
-          </div>
+          )}
+          {!active && (
+            <div className="form-group catalog-view-field">
+              <span className="catalog-view-label">Información</span>
+              <div className="catalog-warning">
+                Esta accion cambia el estado logico y puede afectar permisos,
+                relaciones o RBAC.
+              </div>
+            </div>
+          )}
         </div>
         <hr className="double" />
         <div className="catalog-modal__actions">

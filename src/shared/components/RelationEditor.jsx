@@ -62,6 +62,13 @@ export function resolveRelationValues(schema, mode, values, fixedCreateValues) {
   }, { ...values });
 }
 
+export function formatOptionLabelParts(option, parts) {
+  return parts
+    ?.map((keys) => keys.map((key) => option[key]).find((value) => value != null && value !== ""))
+    .filter((value) => value != null)
+    .join(" - ");
+}
+
 export default function RelationEditor({
   isOpen,
   mode,
@@ -192,10 +199,10 @@ export default function RelationEditor({
   };
 
   const labelForOption = (option, fieldSchema) => {
-    const parts = mode === "create" && fieldSchema.createOptionLabelParts
-      ?.map((keys) => keys.map((key) => option[key]).find((value) => value != null && value !== ""))
-      .filter((value) => value != null);
-    if (parts?.length) return parts.join(" - ");
+    const parts = mode === "create"
+      ? formatOptionLabelParts(option, fieldSchema.createOptionLabelParts)
+      : "";
+    if (parts) return parts;
     return (mode === "create"
       ? fieldSchema.createOptionLabelFields ?? fieldSchema.optionLabelFields
       : fieldSchema.optionLabelFields)
