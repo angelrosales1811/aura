@@ -27,6 +27,7 @@ import { getGridColumnSpan } from "../utils/getGridColumnSpan";
 import { layoutViewFields } from "../utils/layoutViewFields";
 import { formatInputLabel } from "../utils/formatInputLabel";
 import { isEmptyRequiredValue } from "../utils/isEmptyRequiredValue";
+import { filterOptionsByApplication } from "../utils/filterOptionsByApplication";
 import AuditFields from "./AuditFields";
 import CatalogModalHeader from "./CatalogModalHeader";
 import ViewFieldRows from "./ViewFieldRows";
@@ -40,9 +41,9 @@ import {
   useIdentifierDetails,
 } from "../utils/identifierResolution";
 
-function initialValues(fields, record, schemaFields = {}) {
+export function initialValues(fields, record, schemaFields = {}) {
   return fields.reduce((values, field) => {
-    let value = record?.[field];
+    let value = record?.[field] ?? record?.[schemaFields[field]?.sourceKey];
 
     if (field === "module_ids") {
       const moduleValue =
@@ -58,7 +59,7 @@ function initialValues(fields, record, schemaFields = {}) {
 
     const emptyDefault =
       schemaFields[field]?.type === "lucide-icon"
-        ? DEFAULT_LUCIDE_ICON
+        ? (schemaFields[field]?.defaultValue ?? DEFAULT_LUCIDE_ICON)
         : field === "display_order"
           ? 0
           : "";
@@ -68,6 +69,51 @@ function initialValues(fields, record, schemaFields = {}) {
         : (value ?? emptyDefault);
     return values;
   }, {});
+}
+
+export function buildCatalogPayload(schema, values, mode, record) {
+  const fields = mode === "create" ? schema.createFields : schema.editFields;
+  const original = initialValues(fields, record, schema.fields);
+  return fields.reduce((result, field) => {
+    if (mode === "edit" && schema.omitOnEdit?.includes(field)) return result;
+    if (
+      mode === "edit" &&
+      schema.omitUnchangedOnEdit?.includes(field) &&
+      String(values[field] ?? "") === String(original[field] ?? "")
+    ) return result;
+    if (field === "module_ids") {
+      result[field] = values[field] ? [values[field]] : [];
+    } else if (values[field] !== "" && values[field] !== undefined) {
+      result[field] = values[field];
+    } else if (
+      mode === "edit" &&
+      schema.sendEmptyOnEdit?.includes(field) &&
+      original[field] !== ""
+    ) {
+      result[field] = "";
+    }
+    return result;
+  }, {});
+}
+
+export function validateScopedCatalogSelections(schema, values, mode, record, options) {
+  const errors = {};
+  const fields = mode === "create" ? schema.createFields : schema.editFields;
+  const original = initialValues(fields, record, schema.fields);
+  for (const field of fields) {
+    const config = schema.fields[field];
+    if (!config.activeApplicationScoped) continue;
+    const selected = values[field] ?? "";
+    if (mode === "edit" && String(selected) === String(original[field] ?? "")) continue;
+    const choices = filterOptionsByApplication(
+      options[config.optionsSource],
+      values.application_id ?? values.applicationId,
+    );
+    if (!choices.some((item) => item.active === true && String(item.id) === String(selected))) {
+      errors[field] = "Selecciona un módulo activo de la aplicación.";
+    }
+  }
+  return errors;
 }
 
 export default function CatalogModal({
@@ -81,8 +127,11 @@ export default function CatalogModal({
   onClose,
   onSubmit,
   getById,
+  lockedFields = [],
+  resolveIdentifiers = true,
 }) {
   const schema = CATALOG_SCHEMAS[catalogType];
+  const requireEditDetail = Boolean(schema.editContextFields || schema.requireDetailForEdit);
   const fields =
     mode === "edit"
       ? schema.editFields
@@ -90,30 +139,47 @@ export default function CatalogModal({
         ? schema.createFields
         : Object.keys(record ?? {});
   const [values, setValues] = useState(() =>
-    initialValues(fields, record, schema.fields),
+    initialValues(
+      fields,
+      mode === "edit" && schema.clearEditFields ? null : record,
+      schema.fields,
+    ),
   );
   const [viewRecord, setViewRecord] = useState(record);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
+  const [detailPending, setDetailPending] = useState(
+    () => mode === "edit" && requireEditDetail,
+  );
+  const [detailFailed, setDetailFailed] = useState(false);
   const modalRef = useRef(null);
   const { copiedTarget, copyValue } = useClipboardCopy();
-  const identifierDetails = useIdentifierDetails(viewRecord, mode === "view");
+  const identifierDetails = useIdentifierDetails(viewRecord, mode === "view" && resolveIdentifiers);
 
   useEffect(() => {
     let active = true;
     modalRef.current?.focus();
 
     async function loadDetail() {
-      if (!record?.id || mode === "create") return;
+      if (!record?.id || mode === "create" || !getById) return;
       try {
         const detail = await getById(record.id);
         if (!active) return;
         setViewRecord(detail);
         if (mode === "edit") {
-          setValues(          initialValues(schema.editFields, detail, schema.fields));
+          setValues(initialValues(
+            schema.editFields,
+            schema.clearEditFields ? null : detail,
+            schema.fields,
+          ));
         }
       } catch (error) {
-        if (active) setSubmitError(error.message);
+        if (active) {
+          setSubmitError(error.message);
+          setDetailFailed(true);
+        }
+      } finally {
+        if (active) setDetailPending(false);
       }
     }
 
@@ -121,7 +187,7 @@ export default function CatalogModal({
     return () => {
       active = false;
     };
-            }, [getById, mode, record?.id, schema.editFields, schema.fields]);
+  }, [getById, mode, record?.id, schema.clearEditFields, schema.editFields, schema.fields]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -133,7 +199,8 @@ export default function CatalogModal({
 
   if (!isOpen) return null;
 
-  const isIncomplete = schema.required.some(
+  const requiredFields = mode === "edit" ? (schema.editRequired ?? schema.required) : schema.required;
+  const isIncomplete = requiredFields.some(
     (field) => fields.includes(field) && isEmptyRequiredValue(values[field]),
   );
 
@@ -157,18 +224,11 @@ export default function CatalogModal({
     event.preventDefault();
     setSubmitError("");
 
-    const allowedFields =
-      mode === "create" ? schema.createFields : schema.editFields;
-    const payload = allowedFields.reduce((result, field) => {
-      if (field === "module_ids") {
-        result[field] = values[field] ? [values[field]] : [];
-      } else if (values[field] !== "" && values[field] !== undefined) {
-        result[field] = values[field];
-      }
-      return result;
-    }, {});
-
-    const validationErrors = validateCatalogPayload(catalogType, payload, mode);
+    const payload = buildCatalogPayload(schema, values, mode, viewRecord);
+    const validationErrors = {
+      ...validateCatalogPayload(catalogType, payload, mode),
+      ...validateScopedCatalogSelections(schema, values, mode, viewRecord, options),
+    };
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
@@ -313,6 +373,9 @@ export default function CatalogModal({
       onChange: (event) => setField(field, event.target.value),
       "aria-invalid": Boolean(error),
       "aria-describedby": error ? `catalog-${field}-error` : undefined,
+      disabled:
+        lockedFields.includes(field) ||
+        (mode === "edit" && requireEditDetail && (detailPending || detailFailed)),
     };
 
     let control;
@@ -320,22 +383,37 @@ export default function CatalogModal({
       control = <textarea {...commonProps} rows={2} />;
     } else if (fieldConfig.type === "select") {
       let choices = applicationOptions;
+      let unavailableOriginal = null;
       if (fieldConfig.optionsSource === "modules") {
         const applicationId = values.application_id;
-        choices = options.modules.filter(
-          (module) =>
-            !applicationId ||
-            module.application_id === applicationId ||
-            module.applicationId === applicationId,
-        );
+        if (fieldConfig.activeApplicationScoped) {
+          choices = filterOptionsByApplication(options.modules, applicationId)
+            .filter((module) => module.active === true);
+          const original = initialValues([field], viewRecord, schema.fields)[field];
+          if (mode === "edit" && original && !choices.some((item) => String(item.id) === String(original))) {
+            unavailableOriginal = options.modules.find((item) => String(item.id) === String(original)) ?? { id: original };
+          }
+        } else {
+          choices = options.modules.filter(
+            (module) =>
+              !applicationId ||
+              module.application_id === applicationId ||
+              module.applicationId === applicationId,
+          );
+        }
       }
       control = (
         <select {...commonProps}>
-          <option value="">
+          <option value="" disabled={Boolean(unavailableOriginal)}>
             {field === "module_ids"
               ? "Sin asociar módulo"
               : "Seleccione..."}
           </option>
+          {unavailableOriginal && (
+            <option value={unavailableOriginal.id} disabled>
+              {unavailableOriginal.external_name ?? unavailableOriginal.name ?? unavailableOriginal.id} (no disponible)
+            </option>
+          )}
           {choices.map((option) => (
             <option key={option.id} value={option.id}>
               {option.external_name ??
@@ -382,7 +460,11 @@ export default function CatalogModal({
       );
     } else if (fieldConfig.type === "lucide-icon") {
       control = (
-        <LucideIconInput {...commonProps} maxLength={fieldConfig.maxLength} />
+        <LucideIconInput
+          {...commonProps}
+          maxLength={fieldConfig.maxLength}
+          allowEmpty={fieldConfig.defaultValue === ""}
+        />
       );
     } else {
       control = (
@@ -479,6 +561,12 @@ export default function CatalogModal({
             onSubmit={handleSubmit}
             className={`catalog-form catalog-form--columns-${columnCount}`}
           >
+            {mode === "edit" && schema.editContextFields?.map((field) => (
+              <label className="form-group" key={field}>
+                <span>{formatInputLabel(schema.fields[field].label)}</span>
+                <input value={viewRecord?.[field] ?? ""} readOnly />
+              </label>
+            ))}
             {fields.map(renderField)}
             <div className="catalog-modal__actions">
               <button
@@ -492,7 +580,12 @@ export default function CatalogModal({
               <button
                 type="submit"
                 className="catalog-primary"
-                disabled={saving || isIncomplete}
+                disabled={
+                  saving ||
+                  isIncomplete ||
+                  detailPending ||
+                  (requireEditDetail && detailFailed)
+                }
               >
                 {saving
                   ? "Guardando..."

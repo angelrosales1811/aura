@@ -1,9 +1,10 @@
 import PageContainer from "../../../shared/pages/PageContainer";
+import CatalogPage from "../../administration/components/CatalogPage";
 
 export default function UsersPage() {
   return (
-    <PageContainer>
-      <h1>Usuarios</h1>
+    <PageContainer title="Usuarios">
+      <CatalogPage catalogType="users" />
     </PageContainer>
   );
 }

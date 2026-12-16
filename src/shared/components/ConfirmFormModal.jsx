@@ -9,6 +9,9 @@ export default function ConfirmFormModal({
   onSubmit,
   canSubmit,
   error,
+  submitLabel = "Guardar cambios",
+  submittingLabel = "Guardando...",
+  submitClassName = "catalog-primary",
   children,
 }) {
   useEffect(() => {
@@ -40,8 +43,8 @@ export default function ConfirmFormModal({
             <button type="button" className="catalog-secondary" onClick={onClose} disabled={saving}>
               Cancelar
             </button>
-            <button type="submit" className="catalog-primary" disabled={!canSubmit || saving}>
-              {saving ? "Guardando..." : "Guardar cambios"}
+            <button type="submit" className={submitClassName} disabled={!canSubmit || saving}>
+              {saving ? submittingLabel : submitLabel}
             </button>
           </div>
         </form>

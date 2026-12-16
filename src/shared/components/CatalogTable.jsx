@@ -130,6 +130,7 @@ export default function CatalogTable({
   onRefresh,
   canEdit = true,
   canStatus = true,
+  statusDisabledReason,
   rowActions = [],
   onCreate,
   canCreate = false,
@@ -149,6 +150,8 @@ export default function CatalogTable({
     "applications",
     "permissions",
     "user-roles",
+    "users",
+    "sessions",
   ].includes(catalogType);
   const snackbar = useSnackbar();
   const [search, setSearch] = useState("");
@@ -443,7 +446,9 @@ export default function CatalogTable({
       const headers = columns.map(getColumnLabel);
       const rowsToExport = filteredRows.map((row) =>
         columns.map((column) => {
-          if (column === "active") return row.active ? "Activo" : "Inactivo";
+          if (column === "active") {
+            return row.active === true ? "Activo" : row.active === false ? "Inactivo" : "—";
+          }
           return formatValue(row[column]);
         }),
       );
@@ -598,9 +603,9 @@ export default function CatalogTable({
                       <td key={column}>
                         {column === "active" ? (
                           <span
-                            className={`catalog-status ${row.active ? "catalog-status--active" : "catalog-status--inactive"}`}
+                            className={`catalog-status ${row.active === true ? "catalog-status--active" : row.active === false ? "catalog-status--inactive" : ""}`}
                           >
-                            {row.active ? "Activo" : "Inactivo"}
+                            {row.active === true ? "Activo" : row.active === false ? "Inactivo" : "—"}
                           </span>
                         ) : column === "icon" ? (
                           <LucideIconValue value={row.icon} iconOnly />
@@ -655,9 +660,9 @@ export default function CatalogTable({
                           key={action.label}
                           type="button"
                           className={action.className}
-                          title={action.label}
+                          title={action.disabledReason?.(row) || action.label}
                           aria-label={action.label}
-                          disabled={action.disabled}
+                          disabled={action.disabled || Boolean(action.disabledReason?.(row))}
                           onClick={() => action.onClick(row)}
                         >
                           <action.icon size={17} aria-hidden="true" />
@@ -682,7 +687,11 @@ export default function CatalogTable({
                               ? "catalog-action--delete"
                               : "catalog-action--restore"
                           }
-                          title={row.active ? "Desactivar" : "Reactivar"}
+                          title={
+                            statusDisabledReason?.(row) ||
+                            (row.active ? "Desactivar" : "Reactivar")
+                          }
+                          disabled={Boolean(statusDisabledReason?.(row))}
                           onClick={() => onStatus(row)}
                           aria-label={
                             row.active

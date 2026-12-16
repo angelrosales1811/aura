@@ -20,18 +20,18 @@ export function LucideIconValue({ value, iconOnly = false }) {
   );
 }
 
-export default function LucideIconInput({ value, onChange, ...inputProps }) {
+export default function LucideIconInput({ value, onChange, allowEmpty = false, ...inputProps }) {
   return (
     <div className="lucide-icon-input">
       <span className="lucide-icon-input__preview" aria-hidden="true">
-        <IconRenderer name={value || DEFAULT_LUCIDE_ICON} size={18} />
+        {allowEmpty && !value ? "—" : <IconRenderer name={value || DEFAULT_LUCIDE_ICON} size={18} />}
       </span>
       <input
         {...inputProps}
         type="text"
         value={value}
         onChange={onChange}
-        placeholder={DEFAULT_LUCIDE_ICON}
+        placeholder={allowEmpty ? "" : DEFAULT_LUCIDE_ICON}
         autoComplete="off"
       />
     </div>

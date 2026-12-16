@@ -5,6 +5,7 @@ export default function useCatalogCrud(catalogType) {
   const service = catalogServices[catalogType];
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -15,8 +16,10 @@ export default function useCatalogCrud(catalogType) {
     try {
       const data = await service.getAll({ includeInactive: "true", ...params });
       setRecords(Array.isArray(data) ? data : []);
+      setLoaded(true);
       return true;
     } catch (requestError) {
+      setLoaded(false);
       setError(requestError.message);
       return false;
     } finally {
@@ -69,6 +72,7 @@ export default function useCatalogCrud(catalogType) {
   return {
     records,
     loading,
+    loaded,
     saving,
     error,
     refresh,

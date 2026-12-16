@@ -1,4 +1,33 @@
 export const DEFAULT_TABLE_COLUMN_CONFIG = Object.freeze({
+  sessions: Object.freeze({
+    labels: Object.freeze({
+      user_id: "ID USUARIO",
+      login_at: "INICIO DE SESIÓN",
+      logout_at: "CIERRE DE SESIÓN",
+      ip: "IP",
+      user_agent: "AGENTE DE USUARIO",
+      active: "ESTADO",
+    }),
+    defaultColumns: Object.freeze(["user_id", "login_at", "logout_at", "ip", "active"]),
+    order: Object.freeze(["id", "user_id", "login_at", "logout_at", "ip", "user_agent", "active"]),
+    dateColumns: Object.freeze(["login_at", "logout_at"]),
+  }),
+  "menu-items": Object.freeze({
+    defaultColumns: Object.freeze(["external_name", "route", "icon", "active"]),
+    order: Object.freeze(["id", "internal_name", "external_name", "route", "icon", "active"]),
+  }),
+  menus: Object.freeze({
+    defaultColumns: Object.freeze(["external_name", "icon", "display_order", "active"]),
+    order: Object.freeze(["id", "internal_name", "external_name", "icon", "display_order", "active"]),
+  }),
+  users: Object.freeze({
+    labels: Object.freeze({
+      email: "CORREO ELECTRÓNICO",
+      full_name: "NOMBRE COMPLETO",
+    }),
+    defaultColumns: Object.freeze(["email", "full_name", "active"]),
+    order: Object.freeze(["id", "email", "full_name", "active"]),
+  }),
   applications: Object.freeze({
     defaultColumns: Object.freeze([
       "name",

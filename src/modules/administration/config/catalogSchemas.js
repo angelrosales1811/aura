@@ -5,6 +5,68 @@ const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const CATALOG_SCHEMAS = {
+  sessions: {
+    label: "Sesión",
+    createFields: [],
+    editFields: [],
+    required: [],
+    fields: {},
+  },
+  "menu-items": {
+    label: "Elemento de Menú",
+    requireDetailForEdit: true,
+    createFields: ["application_id", "module_id", "internal_name", "external_name", "route", "icon"],
+    editFields: ["application_id", "module_id", "internal_name", "external_name", "route", "icon"],
+    required: ["application_id", "module_id", "internal_name", "external_name"],
+    editRequired: ["internal_name", "external_name"],
+    omitOnEdit: ["application_id"],
+    omitUnchangedOnEdit: ["module_id"],
+    sendEmptyOnEdit: ["route", "icon"],
+    fields: {
+      application_id: {
+        label: "Aplicación", type: "select", optionsSource: "applications", sourceKey: "applicationId",
+      },
+      module_id: {
+        label: "Módulo", type: "select", optionsSource: "modules", sourceKey: "moduleId",
+        activeApplicationScoped: true,
+      },
+      internal_name: { label: "Nombre interno", type: "text", maxLength: 100 },
+      external_name: { label: "Nombre visible", type: "text", maxLength: 150 },
+      route: { label: "Ruta", type: "text" },
+      icon: { label: "Icono Lucide", type: "lucide-icon", defaultValue: "" },
+    },
+  },
+  menus: {
+    label: "Menú",
+    requireDetailForEdit: true,
+    createFields: ["internal_name", "external_name", "icon", "display_order", "application_id"],
+    editFields: ["internal_name", "external_name", "icon", "display_order"],
+    required: ["internal_name", "external_name", "display_order", "application_id"],
+    fields: {
+      internal_name: { label: "Nombre interno", type: "text" },
+      external_name: { label: "Nombre visible", type: "text" },
+      icon: { label: "Icono Lucide", type: "lucide-icon" },
+      display_order: { label: "Orden de visualización", type: "number", min: 0 },
+      application_id: {
+        label: "Aplicación",
+        type: "select",
+        optionsSource: "applications",
+      },
+    },
+  },
+  users: {
+    label: "Usuario",
+    createFields: [],
+    editFields: ["firstName", "lastName"],
+    editContextFields: ["full_name"],
+    clearEditFields: true,
+    required: ["firstName", "lastName"],
+    fields: {
+      full_name: { label: "Nombre Completo Actual", type: "text" },
+      firstName: { label: "Nombre", type: "text", maxLength: 100 },
+      lastName: { label: "Apellidos", type: "text", maxLength: 100 },
+    },
+  },
   applications: {
     label: "Aplicacion",
     createFields: ["code", "name", "description", "icon", "route"],
@@ -134,7 +196,8 @@ export function validateCatalogPayload(catalogType, payload, mode) {
   const schema = CATALOG_SCHEMAS[catalogType];
   const errors = {};
 
-  for (const field of schema.required) {
+  const required = mode === "edit" ? (schema.editRequired ?? schema.required) : schema.required;
+  for (const field of required) {
     if (
       mode === "edit" &&
       schema.editFields &&
@@ -163,11 +226,22 @@ export function validateCatalogPayload(catalogType, payload, mode) {
   if (payload.module_ids && !uuidPattern.test(payload.module_ids)) {
     errors.module_ids = "Debe seleccionar un módulo valido.";
   }
+  if (payload.module_id && !uuidPattern.test(payload.module_id)) {
+    errors.module_id = "Debe seleccionar un módulo valido.";
+  }
 
   for (const [field, config] of Object.entries(schema.fields)) {
     if (field in payload) {
       const numberError = validateNumberValue(payload[field], config);
       if (numberError) errors[field] = numberError;
+      if (
+        !errors[field] &&
+        config.maxLength &&
+        typeof payload[field] === "string" &&
+        payload[field].length > config.maxLength
+      ) {
+        errors[field] = `Debe contener como máximo ${config.maxLength} caracteres.`;
+      }
     }
   }
 

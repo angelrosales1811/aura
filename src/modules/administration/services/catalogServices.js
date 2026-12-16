@@ -1,6 +1,6 @@
 import { apiRequest, normalizeCollection } from "../../../services/http/apiClient";
 
-function createCatalogService(resource) {
+function createCatalogService(resource, statusKey = "active") {
   return {
     getAll(params = {}) {
       const search = new URLSearchParams({ includeInactive: "true", ...params });
@@ -24,7 +24,7 @@ function createCatalogService(resource) {
     updateStatus(id, active) {
       return apiRequest(`/${resource}/${encodeURIComponent(id)}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ active }),
+        body: JSON.stringify({ [statusKey]: active }),
       });
     },
   };
@@ -35,6 +35,9 @@ export const rolesService = createCatalogService("roles");
 export const modulesService = createCatalogService("modules");
 export const resourcesService = createCatalogService("resources");
 export const permissionsService = createCatalogService("permissions");
+export const usersService = createCatalogService("users", "status");
+export const menusService = createCatalogService("navigation/menus");
+export const menuItemsService = createCatalogService("navigation/menu-items");
 
 export function getRolesForApplication(applicationId) {
   return rolesService.getAll({
@@ -49,4 +52,7 @@ export const catalogServices = {
   modules: modulesService,
   resources: resourcesService,
   permissions: permissionsService,
+  users: usersService,
+  menus: menusService,
+  "menu-items": menuItemsService,
 };

@@ -1672,6 +1672,12 @@ pre {
   gap: var(--space-4);
 }
 
+.session-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+
 .catalog-page__toolbar,
 .catalog-table__controls,
 .catalog-pagination,

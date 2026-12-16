@@ -14,6 +14,8 @@ export function getOptionApplicationId(option) {
     option.applicationId ??
     option.application_id ??
     option.application?.id ??
+    option.application?.applicationId ??
+    option.application?.application_id ??
     option.module?.applicationId ??
     option.module?.application_id
   );

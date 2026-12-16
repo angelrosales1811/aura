@@ -7,6 +7,7 @@ export default function StatusConfirmModal({
   label,
   nameFields,
   statusField,
+  deactivationWarning,
   saving,
   onClose,
   onConfirm,
@@ -71,6 +72,7 @@ export default function StatusConfirmModal({
               </span>
               <div className="catalog-view-value">
                 {record.external_name ??
+                  record.email ??
                   record.name ??
                   record.internal_name ??
                   record.code ??
@@ -86,6 +88,11 @@ export default function StatusConfirmModal({
               <div className="catalog-view-value">
                 {record[statusField.name] ?? "—"}
               </div>
+            </div>
+          )}
+          {active && deactivationWarning && (
+            <div className="catalog-warning" role="note">
+              {deactivationWarning}
             </div>
           )}
           {!active && (

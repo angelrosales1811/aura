@@ -8,6 +8,7 @@ import { catalogServices } from "../services/catalogServices";
 import { useAuthStore } from "../../../services/auth/authStore";
 import { useSnackbar } from "../../../shared/components/Snackbar";
 import { getCatalogPermissions } from "../../../shared/utils/iamPermissions";
+import { getNextMenuOrder } from "../../navigation/utils/menuOrder";
 
 export default function CatalogPage({ catalogType }) {
   const schema = CATALOG_SCHEMAS[catalogType];
@@ -16,7 +17,7 @@ export default function CatalogPage({ catalogType }) {
   const [statusRecord, setStatusRecord] = useState(null);
   const [options, setOptions] = useState({ applications: [], modules: [] });
   const [selectedApplicationId, setSelectedApplicationId] = useState("");
-  const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsLoading, setOptionsLoading] = useState(catalogType !== "users");
   const snackbar = useSnackbar();
   const snackbarRef = useRef(snackbar);
   snackbarRef.current = snackbar;
@@ -25,13 +26,23 @@ export default function CatalogPage({ catalogType }) {
   const canCreate = permissions.create;
   const canEdit = permissions.update;
   const canStatus = permissions.status;
+  const statusDisabledReason = (record) => {
+    if (catalogType !== "users" || record.active !== true) return "";
+    if (!profile?.id || !record.id) return "No se puede verificar la cuenta actual";
+    return String(profile.id) === String(record.id)
+      ? "No puedes desactivar tu propia cuenta"
+      : "";
+  };
 
   useEffect(() => {
+    if (catalogType === "users") return undefined;
     let active = true;
     async function loadOptions() {
       const results = await Promise.allSettled([
         catalogServices.applications.getAll({ includeInactive: "true" }),
-        catalogServices.modules.getAll({ includeInactive: "true" }),
+        catalogType === "menus"
+          ? Promise.resolve([])
+          : catalogServices.modules.getAll({ includeInactive: "true" }),
       ]);
       if (!active) return;
       const [applicationsResult, modulesResult] = results;
@@ -58,14 +69,14 @@ export default function CatalogPage({ catalogType }) {
     }
     loadOptions();
     return () => { active = false; };
-  }, []);
+  }, [catalogType]);
 
   useEffect(() => {
     if (crud.error) snackbar.error("No se pudieron cargar los registros", crud.error);
   }, [crud.error, snackbar]);
 
   const openModal = (mode, record = null) => {
-    const initialRecord =
+    let initialRecord =
       mode === "create" && selectedApplicationId
         ? {
             [catalogType === "roles"
@@ -73,6 +84,36 @@ export default function CatalogPage({ catalogType }) {
               : "application_id"]: selectedApplicationId,
           }
         : record;
+
+    if (["menus", "menu-items"].includes(catalogType) && mode === "create") {
+      if (catalogType === "menus" && (crud.loading || !crud.loaded)) {
+        snackbar.error(
+          "No se puede crear el menú",
+          crud.error
+            ? "Actualiza la tabla para volver a cargar los menús."
+            : "Espera a que se carguen los menús.",
+        );
+        return;
+      }
+      const application = options.applications.find(
+        (item) => String(item.id) === String(selectedApplicationId),
+      );
+      if (!application || application.active === false) {
+        snackbar.error("No se puede crear el registro", "Selecciona una aplicación activa.");
+        return;
+      }
+      if (catalogType === "menus") {
+        try {
+          initialRecord = {
+            ...initialRecord,
+            display_order: getNextMenuOrder(crud.records, selectedApplicationId),
+          };
+        } catch (error) {
+          snackbar.error("No se puede calcular el orden", error.message);
+          return;
+        }
+      }
+    }
 
     setModal({ mode, record: initialRecord });
   };
@@ -98,6 +139,11 @@ export default function CatalogPage({ catalogType }) {
   };
 
   const confirmStatus = async (active) => {
+    const disabledReason = statusDisabledReason(statusRecord);
+    if (disabledReason) {
+      snackbar.error("No se pudo cambiar el estado", disabledReason);
+      return;
+    }
     try {
       await crud.updateStatus(statusRecord.id, active);
       snackbar.success(
@@ -120,7 +166,9 @@ export default function CatalogPage({ catalogType }) {
         loading={crud.loading}
         applications={options.applications}
         applicationsLoading={optionsLoading}
-        applicationScopeId={selectedApplicationId}
+        applicationScopeId={
+          ["menus", "menu-items"].includes(catalogType) ? undefined : selectedApplicationId
+        }
         selectedApplicationId={selectedApplicationId}
         onApplicationSelectionChange={setSelectedApplicationId}
         onView={(record) => openModal("view", record)}
@@ -128,13 +176,14 @@ export default function CatalogPage({ catalogType }) {
         onStatus={(record) => setStatusRecord(record)}
         canEdit={canEdit}
         canStatus={canStatus}
+        statusDisabledReason={statusDisabledReason}
         onRefresh={() => {
           crud.refresh().then((success) => {
             if (success) snackbar.info("Tabla actualizada", "Los registros se cargaron correctamente.");
           });
         }}
         onCreate={() => openModal("create")}
-        canCreate={canCreate}
+        canCreate={catalogType !== "users" && canCreate}
         createLabel={schema.label}
       />
 
@@ -150,6 +199,12 @@ export default function CatalogPage({ catalogType }) {
           onClose={() => setModal(null)}
           onSubmit={submit}
           getById={crud.getById}
+          lockedFields={
+            (catalogType === "menus" && modal.mode === "create") ||
+            (catalogType === "menu-items" && modal.mode !== "view")
+              ? ["application_id"]
+              : []
+          }
         />
       )}
 
@@ -159,6 +214,11 @@ export default function CatalogPage({ catalogType }) {
           record={statusRecord}
           label={schema.label}
           statusField={schema.statusField}
+          deactivationWarning={
+            catalogType === "users"
+              ? "Al desactivar al usuario se revocarán sus sesiones activas."
+              : undefined
+          }
           saving={crud.saving}
           onClose={() => setStatusRecord(null)}
           onConfirm={() => confirmStatus(!statusRecord.active)}
