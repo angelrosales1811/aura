@@ -1,7 +1,4 @@
 import {
-  ArrowDown,
-  ArrowDownUp,
-  ArrowUp,
   Eye,
   Pause,
   Pencil,
@@ -11,11 +8,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getAdministrationTableColumns } from "../../modules/administration/config/administrationTableColumns";
 import { getDefaultTableColumnConfig } from "../config/defaultTableColumns.config";
 import { createXlsxArchive } from "../utils/createXlsxArchive";
+import { getFullValue, nextCatalogSort, sortCatalogRows } from "../utils/catalogSorting";
 import {
   formatTableColumnValue,
   normalizeTableColumns,
   resolveTableColumnLabel,
 } from "../utils/normalizeTableColumns";
+import CatalogCellValue, { formatValue, truncateValue } from "./CatalogCellValue";
+import CatalogSortHeader from "./CatalogSortHeader";
 import CatalogToolbar from "./CatalogToolbar";
 import CellValueModal from "./CellValueModal";
 import { LucideIconValue } from "./LucideIconInput";
@@ -37,66 +37,9 @@ function readApplicationId(record) {
   );
 }
 
-function formatValue(value) {
-  if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "boolean") return value ? "Si" : "No";
-  if (Array.isArray(value)) return value.length ? JSON.stringify(value) : "—";
-  if (typeof value === "object") return JSON.stringify(value, null, 2) || "—";
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
-    const date = new Date(value);
-    if (!Number.isNaN(date.getTime())) return date.toLocaleString();
-  }
-  return String(value);
-}
+export { truncateValue };
 
-export function truncateValue(value, maxLength = 20) {
-  const formatted = formatValue(value);
-  const limit = Number.isInteger(Number(maxLength))
-    ? Math.min(100, Math.max(4, Number(maxLength)))
-    : 20;
-  const characters = Array.from(formatted);
-  if (characters.length <= limit) return formatted;
-  return `${characters.slice(0, limit).join("")}...`;
-}
-
-export function getFullValue(value) {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "string") {
-    if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
-      const date = new Date(value);
-      if (!Number.isNaN(date.getTime())) return date.toLocaleString();
-    }
-    return value;
-  }
-  if (typeof value === "object") return JSON.stringify(value, null, 2);
-  return String(value);
-}
-
-function compareValues(left, right) {
-  if (typeof left === "number" && typeof right === "number") {
-    return left - right;
-  }
-  if (typeof left === "boolean" && typeof right === "boolean") {
-    return Number(left) - Number(right);
-  }
-
-  const leftDate =
-    typeof left === "string" && /^\d{4}-\d{2}-\d{2}/.test(left)
-      ? Date.parse(left)
-      : NaN;
-  const rightDate =
-    typeof right === "string" && /^\d{4}-\d{2}-\d{2}/.test(right)
-      ? Date.parse(right)
-      : NaN;
-  if (Number.isFinite(leftDate) && Number.isFinite(rightDate)) {
-    return leftDate - rightDate;
-  }
-
-  return getFullValue(left).localeCompare(getFullValue(right), undefined, {
-    numeric: true,
-    sensitivity: "base",
-  });
-}
+export { getFullValue };
 
 function readStoredNumber(catalogType) {
   try {
@@ -284,7 +227,7 @@ export default function CatalogTable({
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    let result = rows.filter((row) => {
+    const result = rows.filter((row) => {
       if (showApplicationFilter) {
         if (!selectedApplicationId) return false;
         const rowApplicationId = readApplicationId(row) || applicationScopeId;
@@ -303,23 +246,7 @@ export default function CatalogTable({
       );
     });
 
-    if (sorts.length > 0) {
-      result = [...result].sort((a, b) => {
-        for (const sort of sorts) {
-          const av = a[sort.column];
-          const bv = b[sort.column];
-          if (av == null && bv == null) continue;
-          if (av == null) return 1;
-          if (bv == null) return -1;
-          const compared = compareValues(av, bv);
-          if (compared !== 0) {
-            return sort.direction === "asc" ? compared : -compared;
-          }
-        }
-        return 0;
-      });
-    }
-    return result;
+    return sortCatalogRows(result, sorts);
   }, [
     rows,
     search,
@@ -339,30 +266,10 @@ export default function CatalogTable({
   );
 
   const changeSort = (column) => {
-    setSorts((current) => {
-      const currentIndex = current.findIndex((sort) => sort.column === column);
-      if (currentIndex === -1) {
-        return [...current, { column, direction: "asc" }];
-      }
-
-      const existing = current[currentIndex];
-      if (existing.direction === "asc") {
-        return current.map((sort, index) =>
-          index === currentIndex ? { ...sort, direction: "desc" } : sort,
-        );
-      }
-
-      return current.filter((sort) => sort.column !== column);
-    });
+    setSorts((current) => nextCatalogSort(current, column));
   };
 
   const clearSorts = () => setSorts([]);
-
-  const getSortForColumn = (column) =>
-    sorts.find((sort) => sort.column === column);
-
-  const getSortPriority = (column) =>
-    sorts.findIndex((sort) => sort.column === column) + 1;
 
   const updateCharacterLimit = (value) => {
     setCharacterDraft(value);
@@ -543,53 +450,13 @@ export default function CatalogTable({
               <thead>
                 <tr>
                   {columns.map((column) => (
-                    <th
+                    <CatalogSortHeader
                       key={column}
-                      scope="col"
-                      aria-sort={
-                        getSortForColumn(column)
-                          ? getSortForColumn(column).direction === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                    >
-                      <button
-                        className={`catalog-sort ${getSortForColumn(column) ? "is-sorted" : ""}`}
-                        type="button"
-                        onClick={() => changeSort(column)}
-                        title={
-                          getSortForColumn(column)
-                            ? `Prioridad ${getSortPriority(column)}: ${
-                                getSortForColumn(column).direction === "asc"
-                                  ? "ascendente; pulsa para descendente"
-                                  : "descendente; pulsa para desactivar"
-                              }`
-                            : "Sin orden; pulsa para ordenar ascendente"
-                        }
-                      >
-                        {getColumnLabel(column)}
-                        {getSortForColumn(column) ? (
-                          <span
-                            className="catalog-sort__indicator"
-                            aria-hidden="true"
-                          >
-                            {getSortForColumn(column).direction === "asc" ? (
-                              <ArrowUp size={14} />
-                            ) : (
-                              <ArrowDown size={14} />
-                            )}
-                            <span>{getSortPriority(column)}</span>
-                          </span>
-                        ) : (
-                          <ArrowDownUp
-                            className="catalog-sort__inactive"
-                            size={14}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    </th>
+                      column={column}
+                      label={getColumnLabel(column)}
+                      sorts={sorts}
+                      onSort={changeSort}
+                    />
                   ))}
                   <th scope="col" className="catalog-actions-column">
                     Acciones
@@ -610,38 +477,22 @@ export default function CatalogTable({
                         ) : column === "icon" ? (
                           <LucideIconValue value={row.icon} iconOnly />
                         ) : (
-                          (() => {
-                            const formatted = formatTableColumnValue(
+                          <CatalogCellValue
+                            value={row[column]}
+                            formattedValue={formatTableColumnValue(
                               row[column],
                               columnMetadataByKey.get(column),
-                            );
-                            const truncated = truncateValue(
-                              formatted,
-                              maxCharacters,
-                            );
-                            const needsModal =
-                              truncated !== formatted && formatted !== "—";
-                            return (
-                              <button
-                                type="button"
-                                className={`catalog-cell-value ${needsModal ? "catalog-cell-value--truncated" : ""} ${column === "id" ? "catalog-uuid" : ""}`}
-                                disabled={!needsModal}
-                                onClick={() =>
-                                  needsModal &&
-                                  setCellModal({
-                                    catalogType,
-                                    column,
-                                    value: row[column],
-                                  })
-                                }
-                                title={
-                                  needsModal ? "Ver valor completo" : undefined
-                                }
-                              >
-                                {truncated}
-                              </button>
-                            );
-                          })()
+                            )}
+                            maxCharacters={maxCharacters}
+                            isIdentifier={column === "id"}
+                            onOpen={() =>
+                              setCellModal({
+                                catalogType,
+                                column,
+                                value: row[column],
+                              })
+                            }
+                          />
                         )}
                       </td>
                     ))}

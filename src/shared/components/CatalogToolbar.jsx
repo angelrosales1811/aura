@@ -38,6 +38,14 @@ export default function CatalogToolbar({
   applicationsLoading = false,
   entityFilter,
   menuRef,
+  className = "",
+  statusLabel = "Estado",
+  statusOptions = [
+    { value: "all", label: "Todos" },
+    { value: "active", label: "Activos" },
+    { value: "inactive", label: "Inactivos" },
+  ],
+  exportDisabled = false,
 }) {
   const filteredColumns = availableColumns.filter((column) =>
     labelFor(column)
@@ -51,7 +59,7 @@ export default function CatalogToolbar({
 
   return (
     <section
-      className={`catalog-toolbar ${showApplicationFilter ? "catalog-toolbar--application-filter" : ""} ${showApplicationFilter && !showCatalogControls ? "catalog-toolbar--application-filter-only" : ""} ${showEntityFilter ? "catalog-toolbar--application-entity-filter" : ""}`}
+      className={`catalog-toolbar ${showApplicationFilter ? "catalog-toolbar--application-filter" : ""} ${showApplicationFilter && !showCatalogControls ? "catalog-toolbar--application-filter-only" : ""} ${showEntityFilter ? "catalog-toolbar--application-entity-filter" : ""} ${className}`}
       aria-label={`Controles del catalogo ${catalogType}`}
     >
       {showApplicationFilter && (
@@ -85,15 +93,16 @@ export default function CatalogToolbar({
             disabled={
               !selectedApplicationId ||
               entityFilter.loading ||
-              entityFilter.options.length === 0
+              entityFilter.disabled ||
+              (!entityFilter.allowEmptyOptions && entityFilter.options.length === 0)
             }
           >
             <option value="">
               {entityFilter.loading
                 ? "Cargando..."
-                : entityFilter.options.length
+                : entityFilter.emptyOptionLabel ?? (entityFilter.options.length
                   ? "Seleccione..."
-                  : `Sin ${entityFilter.label.toLowerCase()} disponibles`}
+                  : `Sin ${entityFilter.label.toLowerCase()} disponibles`)}
             </option>
             {entityFilter.options.map((option) => (
               <option key={option.id} value={option.id}>
@@ -101,7 +110,7 @@ export default function CatalogToolbar({
               </option>
             ))}
           </select>
-          {!entityFilter.loading && entityFilter.options.length === 0 && (
+          {!entityFilter.loading && !entityFilter.allowEmptyOptions && entityFilter.options.length === 0 && (
             <span className="catalog-toolbar__empty" role="status">
               No hay {entityFilter.label.toLowerCase()} para esta aplicación.
             </span>
@@ -183,15 +192,15 @@ export default function CatalogToolbar({
       </div>
 
       <label className="catalog-toolbar__control catalog-toolbar__status">
-        <span>Estado</span>
+        <span>{statusLabel}</span>
         <select
           className="catalog-toolbar__field"
           value={statusFilter}
           onChange={onStatusFilter}
         >
-          <option value="all">Todos</option>
-          <option value="active">Activos</option>
-          <option value="inactive">Inactivos</option>
+          {statusOptions.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
         </select>
       </label>
 
@@ -235,6 +244,7 @@ export default function CatalogToolbar({
           type="button"
           data-tooltip="Exportar a Excel"
           onClick={onExport}
+          disabled={exportDisabled}
           aria-label="Exportar tabla a Excel"
         >
           <Download size={16} aria-hidden="true" />
