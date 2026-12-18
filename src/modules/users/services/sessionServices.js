@@ -1,20 +1,42 @@
 import { apiRequest } from "../../../services/http/apiClient";
+import { toUtcDayRange, validateDateRange } from "../../../shared/utils/dateRange";
 
-function readSessions(path) {
-  return apiRequest(path).then((data) => {
+function withDateRange(path, dates = {}) {
+  const error = validateDateRange(dates);
+  if (error) throw new Error(error);
+  const params = new URLSearchParams(toUtcDayRange(dates));
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+function readSessions(path, dates) {
+  return apiRequest(withDateRange(path, dates)).then((data) => {
     if (!Array.isArray(data)) {
       throw new Error("La API devolvió un listado de sesiones inválido.");
     }
-    return data;
+    const now = Date.now();
+    return data.map((record) => {
+      if (!record || typeof record !== "object" || Array.isArray(record)) return record;
+      const start = record.login_at ? Date.parse(record.login_at) : NaN;
+      const end = record.logout_at === null ? now : Date.parse(record.logout_at);
+      const duration = Number.isFinite(start) && Number.isFinite(end) && end >= start
+        ? end - start
+        : null;
+      return {
+        id: null, user_id: null, user_email: null, login_at: null,
+        logout_at: null, user_agent: null, active: null, ip: null,
+        ...record, duration,
+      };
+    });
   });
 }
 
 export const sessionServices = {
-  getAll: () => readSessions("/sessions"),
-  getActive: () => readSessions("/sessions/active"),
-  getMine: () => readSessions("/sessions/me"),
-  async getStats() {
-    const data = await apiRequest("/sessions/stats");
+  getAll: (dates) => readSessions("/sessions", dates),
+  getActive: (dates) => readSessions("/sessions/active", dates),
+  getMine: (dates) => readSessions("/sessions/me", dates),
+  async getStats(dates) {
+    const data = await apiRequest(withDateRange("/sessions/stats", dates));
     if (
       !data ||
       typeof data !== "object" ||

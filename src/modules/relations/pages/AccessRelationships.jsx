@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
   apiRequest,
   normalizeCollection,
@@ -28,6 +29,10 @@ const ACCESS_TABS = [
 const LOOKUPS = {
   userRoles: {
     users: () => apiRequest("/users").then(normalizeCollection),
+    roles: () => catalogServices.roles.getAll({ includeInactive: "true" }),
+  },
+  userRolesWithContext: {
+    users: () => apiRequest("/users?includeInactive=true").then(normalizeCollection),
     roles: () => catalogServices.roles.getAll({ includeInactive: "true" }),
   },
   roleModules: {
@@ -78,9 +83,9 @@ function useRelationLookups(lookups, errorTitle) {
   return { options, loading };
 }
 
-function UserRolesCatalog() {
+function UserRolesCatalog({ initialUserId }) {
   const { options, loading } = useRelationLookups(
-    LOOKUPS.userRoles,
+    initialUserId ? LOOKUPS.userRolesWithContext : LOOKUPS.userRoles,
     "No se pudieron cargar usuarios y roles",
   );
   return (
@@ -91,6 +96,7 @@ function UserRolesCatalog() {
       parentOptionsLoading={loading}
       service={userRolesService}
       options={{ roles: options.roles ?? [] }}
+      initialParentId={initialUserId}
     />
   );
 }
@@ -160,6 +166,7 @@ const TAB_CONTENT = {
 };
 
 export default function AccessRelationships() {
+  const { state } = useLocation();
   const idPrefix = useId();
   const [activeTab, setActiveTab] = useState(ACCESS_TABS[0].id);
   const [mountedTabs, setMountedTabs] = useState(
@@ -197,7 +204,7 @@ export default function AccessRelationships() {
           const TabContent = TAB_CONTENT[tab.id];
           return (
             <div key={tab.id} hidden={tab.id !== activeTab}>
-              <TabContent />
+              <TabContent initialUserId={tab.id === "user-roles" ? state?.userId : undefined} />
             </div>
           );
         })}

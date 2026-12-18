@@ -1,16 +1,24 @@
+import { formatDuration } from "../utils/formatDuration.js";
+
 export const DEFAULT_TABLE_COLUMN_CONFIG = Object.freeze({
   sessions: Object.freeze({
     labels: Object.freeze({
+      id: "ID",
       user_id: "ID USUARIO",
-      login_at: "INICIO DE SESIÓN",
-      logout_at: "CIERRE DE SESIÓN",
+      application_id: "ID APLICACIÓN",
+      user_email: "EMAIL",
+      login_at: "INICIO",
+      logout_at: "CIERRE",
+      duration: "DURACIÓN",
       ip: "IP",
-      user_agent: "AGENTE DE USUARIO",
+      user_agent: "PLATAFORMA",
       active: "ESTADO",
     }),
-    defaultColumns: Object.freeze(["user_id", "login_at", "logout_at", "ip", "active"]),
-    order: Object.freeze(["id", "user_id", "login_at", "logout_at", "ip", "user_agent", "active"]),
+    defaultColumns: Object.freeze(["user_email", "login_at", "logout_at", "duration", "user_agent", "active", "ip"]),
+    order: Object.freeze(["id", "user_id", "application_id", "user_email", "login_at", "logout_at", "duration", "user_agent", "active", "ip"]),
+    allowedColumns: Object.freeze(["id", "user_id", "application_id", "user_email", "login_at", "logout_at", "duration", "user_agent", "active", "ip"]),
     dateColumns: Object.freeze(["login_at", "logout_at"]),
+    formatters: Object.freeze({ duration: formatDuration }),
   }),
   "menu-items": Object.freeze({
     defaultColumns: Object.freeze(["external_name", "route", "icon", "active"]),

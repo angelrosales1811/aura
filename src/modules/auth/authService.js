@@ -24,7 +24,7 @@ export async function login(payload) {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, applicationCode: ENV.APP_CODE }),
     });
 
     if (!response.ok) {
@@ -150,6 +150,7 @@ export async function googleCallback(accessToken) {
       },
       body: JSON.stringify({
         accessToken,
+        applicationCode: ENV.APP_CODE,
       }),
     });
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Download,
   Network,
@@ -79,6 +80,7 @@ function AccessMetrics({ metrics }) {
 }
 
 export default function AccessTreePage() {
+  const { state } = useLocation();
   const {
     users,
     selectedUserId,
@@ -86,7 +88,7 @@ export default function AccessTreePage() {
     loadingUsers,
     usersError,
     reloadUsers,
-  } = useUserSelection();
+  } = useUserSelection({ initialUserId: state?.userId ?? "" });
   const [model, setModel] = useState(null);
   const [loadingTree, setLoadingTree] = useState(false);
   const [treeError, setTreeError] = useState("");

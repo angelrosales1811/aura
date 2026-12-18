@@ -88,6 +88,9 @@ export default function CatalogTable({
   selectedApplicationId: selectedApplicationIdProp,
   onApplicationSelectionChange,
   entityFilter,
+  controlsBefore,
+  showResults = true,
+  toolbarClassName = "",
 }) {
   const showApplicationFilter = ![
     "applications",
@@ -144,7 +147,9 @@ export default function CatalogTable({
     [catalogType],
   );
   const columnMetadata = useMemo(
-    () => normalizeTableColumns(rows, columnConfig),
+    () => normalizeTableColumns(rows, columnConfig).filter(
+      (column) => !columnConfig.allowedColumns || columnConfig.allowedColumns.includes(column.key),
+    ),
     [columnConfig, rows],
   );
   const availableColumns = useMemo(
@@ -241,8 +246,10 @@ export default function CatalogTable({
       if (statusFilter === "active" && row.active !== true) return false;
       if (statusFilter === "inactive" && row.active !== false) return false;
       if (!query) return true;
-      return Object.values(row).some((value) =>
-        getFullValue(value).toLowerCase().includes(query),
+      return Object.entries(row).some(([column, value]) =>
+        getFullValue(value).toLowerCase().includes(query) ||
+        (columnConfig.formatters?.[column] &&
+          formatTableColumnValue(value, columnMetadataByKey.get(column)).toLowerCase().includes(query)),
       );
     });
 
@@ -256,6 +263,8 @@ export default function CatalogTable({
     selectedApplicationId,
     applicationScopeId,
     catalogType,
+    columnConfig,
+    columnMetadataByKey,
   ]);
 
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
@@ -356,6 +365,9 @@ export default function CatalogTable({
           if (column === "active") {
             return row.active === true ? "Activo" : row.active === false ? "Inactivo" : "—";
           }
+          if (columnConfig.formatters?.[column]) {
+            return formatTableColumnValue(row[column], columnMetadataByKey.get(column));
+          }
           return formatValue(row[column]);
         }),
       );
@@ -385,10 +397,10 @@ export default function CatalogTable({
     }
   };
 
-  return (
-    <div className="catalog-table">
+  const toolbar = showResults && (
       <CatalogToolbar
         catalogType={catalogType}
+        className={toolbarClassName}
         showApplicationFilter={showApplicationFilter}
         applications={applications}
         selectedApplicationId={selectedApplicationId}
@@ -432,8 +444,18 @@ export default function CatalogTable({
         replaceLabel={replaceLabel}
         menuRef={columnsMenuRef}
       />
+  );
 
-      {(!showApplicationFilter ||
+  return (
+    <div className="catalog-table">
+      {controlsBefore ? (
+        <div className="catalog-controls-panel">
+          {controlsBefore}
+          {toolbar}
+        </div>
+      ) : toolbar}
+
+      {showResults && (!showApplicationFilter ||
         (selectedApplicationId && (!entityFilter || entityFilter.value))) && (
         <div className="table-container generic-entity-table">
           {loading ? (
@@ -566,7 +588,7 @@ export default function CatalogTable({
         </div>
       )}
 
-      {(!showApplicationFilter ||
+      {showResults && (!showApplicationFilter ||
         (selectedApplicationId && (!entityFilter || entityFilter.value))) && (
         <div className="catalog-pagination">
           <span>{filteredRows.length} registro(s)</span>

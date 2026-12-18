@@ -59,7 +59,7 @@
     },
     "/api/v1/docs": {
       "get": {
-        "description": "Muestra la interfaz interactiva de documentación de la API basada en Swagger UI.",
+        "description": "Muestra un resumen de endpoints por grupo y la documentación interactiva Swagger UI.",
         "operationId": "DocsController_getDocs",
         "parameters": [],
         "responses": {
@@ -106,8 +106,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "example": {
-                  "accessToken": "eyJhbGciOi..."
+                "$ref": "#/components/schemas/GoogleCallbackDto"
+              },
+              "examples": {
+                "google": {
+                  "value": {
+                    "accessToken": "eyJhbGciOi...",
+                    "applicationCode": "app_aim"
+                  }
                 }
               }
             }
@@ -142,9 +148,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "example": {
-                  "email": "admin@crm.com",
-                  "password": "Password123"
+                "$ref": "#/components/schemas/LoginDto"
+              },
+              "examples": {
+                "login": {
+                  "value": {
+                    "email": "admin@crm.com",
+                    "password": "Password123",
+                    "applicationCode": "app_aim"
+                  }
                 }
               }
             }
@@ -2683,8 +2695,29 @@
     },
     "/api/v1/navigation/history": {
       "get": {
+        "description": "Incluye user_email y filtra created_at por fechas o instantes UTC.",
         "operationId": "NavigationController_getNavigationHistory",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "page",
             "required": false,
@@ -4023,7 +4056,17 @@
         },
         "responses": {
           "200": {
-            "description": "Sesiones del usuario obtenidas correctamente"
+            "description": "Sesiones del usuario obtenidas correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionResponseDto"
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "El identificador o el cuerpo no son válidos."
@@ -4594,12 +4637,46 @@
     },
     "/api/v1/sessions": {
       "get": {
-        "description": "Obtiene el historial de sesiones para consulta y auditoría.",
+        "description": "Obtiene el historial de sesiones con IP, agente de usuario y correo del perfil. Filtra por fechas o instantes UTC. Los datos no disponibles se devuelven como null.",
         "operationId": "SessionsController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Historial de sesiones obtenido correctamente"
+            "description": "Historial de sesiones obtenido correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionWithEmailResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fechas inválidas o rango invertido"
           }
         },
         "security": [
@@ -4615,12 +4692,43 @@
     },
     "/api/v1/sessions/active": {
       "get": {
-        "description": "Obtiene las sesiones actualmente activas.",
+        "description": "Obtiene sesiones actualmente activas con user_email; filtra login_at por fechas o instantes UTC.",
         "operationId": "SessionsController_findActive",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Sesiones activas obtenidas correctamente"
+            "description": "Sesiones activas obtenidas correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionWithEmailResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4636,9 +4744,30 @@
     },
     "/api/v1/sessions/stats": {
       "get": {
-        "description": "Obtiene los totales de sesiones registradas, activas e inactivas.",
+        "description": "Totales por login_at, filtrados por fechas o instantes UTC; active refleja el estado actual.",
         "operationId": "SessionsController_getStats",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Estadísticas de sesiones obtenidas correctamente"
@@ -4657,12 +4786,43 @@
     },
     "/api/v1/sessions/me": {
       "get": {
-        "description": "Obtiene el historial de sesiones del usuario autenticado.",
+        "description": "Obtiene sesiones propias con user_email y filtros de login_at por fechas o instantes UTC.",
         "operationId": "SessionsController_findMySessions",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Sesiones del usuario obtenidas correctamente"
+            "description": "Sesiones del usuario obtenidas correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionWithEmailResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4693,7 +4853,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Sesión obtenida correctamente"
+            "description": "Sesión obtenida correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Sesión no encontrada"
@@ -4731,6 +4898,9 @@
           },
           "400": {
             "description": "La sesión ya no está activa"
+          },
+          "403": {
+            "description": "No se puede revocar la sesión actual"
           },
           "404": {
             "description": "Sesión no encontrada"
@@ -6339,9 +6509,29 @@
     },
     "/api/v1/audit/rbac": {
       "get": {
-        "description": "Consulta security.audit_log con paginación y filtros opcionales.\n\nFiltros: page, limit (máximo 100), entity, action, userId, from, to y applicationId.\nLas fechas usan formato ISO-8601. Acciones RBAC: CREATE, UPDATE, ACTIVATE,\nDEACTIVATE, ASSIGN_ROLE, REMOVE_ROLE, ASSIGN_MODULE, REMOVE_MODULE,\nASSIGN_RESOURCE, REMOVE_RESOURCE, ASSIGN_PERMISSION, REMOVE_PERMISSION,\nASSIGN_MENU y REMOVE_MENU.\nLa fuente única es security.audit_log; no existe una tabla dedicada RBAC.\nAutorización: IAM / módulo AUDIT / recurso AUDIT / 444 (READ_ONLY), usando el\nPermissionGuard existente.\n\nEjemplo: GET /audit/rbac?page=1&limit=25&entity=roles&action=UPDATE",
+        "description": "Consulta security.audit_log con paginación y filtros opcionales.\n\nFiltros: page, limit (máximo 100), entity, action, userId, from, to y applicationId.\nOpcionalmente startDate/endDate filtran fechas o instantes UTC y no se pueden\ncombinar con from/to. Cada evento incluye user_email.\nLas fechas usan formato ISO-8601. Acciones RBAC: CREATE, UPDATE, ACTIVATE,\nDEACTIVATE, ASSIGN_ROLE, REMOVE_ROLE, ASSIGN_MODULE, REMOVE_MODULE,\nASSIGN_RESOURCE, REMOVE_RESOURCE, ASSIGN_PERMISSION, REMOVE_PERMISSION,\nASSIGN_MENU y REMOVE_MENU.\nLa fuente única es security.audit_log; no existe una tabla dedicada RBAC.\nAutorización: IAM / módulo AUDIT / recurso AUDIT / 444 (READ_ONLY), usando el\nPermissionGuard existente.\n\nEjemplo: GET /audit/rbac?page=1&limit=25&entity=roles&action=UPDATE",
         "operationId": "AuditController_getRbacHistory",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "page",
             "required": false,
@@ -6470,7 +6660,7 @@
     },
     "/api/v1/audit/rbac/entity/{entity}/{id}": {
       "get": {
-        "description": "Devuelve todos los eventos del registro en orden descendente. Requiere IAM / módulo AUDIT / recurso AUDIT / 444 (READ_ONLY) mediante el PermissionGuard existente.",
+        "description": "Devuelve eventos con user_email; startDate/endDate filtran created_at por fechas o instantes UTC.",
         "operationId": "AuditController_getRbacRecordHistory",
         "parameters": [
           {
@@ -6490,6 +6680,26 @@
             "description": "UUID del registro.",
             "schema": {
               "example": "9bf51a27-180b-4f91-93ba-08623b0470af",
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
               "type": "string"
             }
           }
@@ -6546,7 +6756,7 @@
     },
     "/api/v1/audit/rbac/entity/{entity}": {
       "get": {
-        "description": "Devuelve los eventos de la entidad en orden descendente. Requiere IAM / módulo AUDIT / recurso AUDIT / 444 (READ_ONLY) mediante el PermissionGuard existente.",
+        "description": "Devuelve eventos con user_email; startDate/endDate filtran created_at por fechas o instantes UTC.",
         "operationId": "AuditController_getRbacEntityHistory",
         "parameters": [
           {
@@ -6556,6 +6766,26 @@
             "description": "Entidad RBAC en snake_case.",
             "schema": {
               "example": "roles",
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
               "type": "string"
             }
           }
@@ -6609,8 +6839,29 @@
     },
     "/api/v1/audit/history": {
       "get": {
+        "description": "Incluye user_email y filtros startDate/endDate sobre created_at por fechas o instantes UTC.",
         "operationId": "AuditController_findHistory",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "entity",
             "required": false,
@@ -6703,9 +6954,29 @@
     },
     "/api/v1/audit/access-history": {
       "get": {
-        "description": "\nConsulta los accesos registrados en security.user_access_log.\n\nFase:\n4A.19 Auditoría de Accesos\n\nBase para:\n4A.20 Observabilidad y Métricas.\n",
+        "description": "\nConsulta los accesos registrados en security.user_access_log.\nIncluye user_email y filtra created_at por fechas o instantes UTC.\n\nFase:\n4A.19 Auditoría de Accesos\n\nBase para:\n4A.20 Observabilidad y Métricas.\n",
         "operationId": "AuditController_getAccessHistory",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "userId",
             "required": false,
@@ -6942,9 +7213,29 @@
     },
     "/api/v1/monitoring/users/active": {
       "get": {
-        "description": "Considera inicios de sesión y accesos API exitosos de perfiles activos; excluye los accesos a Monitoring.",
+        "description": "Considera inicios de sesión y accesos API exitosos de perfiles activos; incluye user_email. startDate/endDate sustituyen days.",
         "operationId": "MonitoringController_getActiveUsers",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "days",
             "required": false,
@@ -7015,9 +7306,29 @@
     },
     "/api/v1/monitoring/users/top": {
       "get": {
-        "description": "Ordena perfiles activos por sesiones iniciadas durante el intervalo.",
+        "description": "Ordena perfiles activos por sesiones; incluye user_email. startDate/endDate sustituyen days.",
         "operationId": "MonitoringController_getTopUsers",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "days",
             "required": false,
@@ -7088,9 +7399,29 @@
     },
     "/api/v1/monitoring/users/inactive": {
       "get": {
-        "description": "Excluye perfiles desactivados. Si nunca hubo actividad, lastAccess es null y la edad se calcula desde created_at cuando existe.",
+        "description": "Perfiles activos sin actividad durante el intervalo; incluye user_email. startDate/endDate sustituyen days.",
         "operationId": "MonitoringController_getInactiveUsers",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "days",
             "required": false,
@@ -7256,9 +7587,29 @@
     },
     "/api/v1/monitoring/catalogs/top-used": {
       "get": {
-        "description": "Cuenta accesos HTTP exitosos por categoría y ruta normalizada; no mide lecturas individuales de registros.",
+        "description": "Cuenta accesos HTTP exitosos por categoría y ruta normalizada; startDate/endDate sustituyen days.",
         "operationId": "MonitoringController_getTopUsed",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "days",
             "required": false,
@@ -7318,9 +7669,29 @@
     },
     "/api/v1/monitoring/applications/top-used": {
       "get": {
-        "description": "Agrupa accesos registrados por aplicación. El resultado representa tráfico de esta API, no telemetría de frontend.",
+        "description": "Agrupa accesos por aplicación; startDate/endDate sustituyen days. No es telemetría de frontend.",
         "operationId": "MonitoringController_getTopUsedApplications",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "days",
             "required": false,
@@ -7380,9 +7751,29 @@
     },
     "/api/v1/monitoring/catalogs/recent": {
       "get": {
-        "description": "Incluye registros activos e inactivos creados dentro de la ventana; omite registros sin created_at.",
+        "description": "Incluye registros creados en la ventana; startDate/endDate sustituyen days. Omite registros sin created_at.",
         "operationId": "MonitoringController_getRecent",
         "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Inicio inclusivo UTC: YYYY-MM-DD o instante ISO 8601 con Z.",
+            "schema": {
+              "example": "2026-12-01T06:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Fin UTC: día inclusivo para YYYY-MM-DD o instante exclusivo con Z.",
+            "schema": {
+              "example": "2026-12-18T06:00:00.000Z",
+              "type": "string"
+            }
+          },
           {
             "name": "days",
             "required": false,
@@ -7474,6 +7865,24 @@
         },
         "required": [
           "authUrl"
+        ]
+      },
+      "GoogleCallbackDto": {
+        "type": "object",
+        "properties": {
+          "applicationCode": {
+            "type": "string",
+            "example": "app_aim",
+            "description": "Código de la aplicación cliente que inicia la sesión",
+            "maxLength": 50
+          },
+          "accessToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationCode",
+          "accessToken"
         ]
       },
       "GoogleUserDto": {
@@ -7583,6 +7992,33 @@
           "refreshToken",
           "sessionId",
           "user"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "applicationCode": {
+            "type": "string",
+            "example": "app_aim",
+            "description": "Código de la aplicación cliente que inicia la sesión",
+            "maxLength": 50
+          },
+          "email": {
+            "type": "string",
+            "example": "admin@crm.com",
+            "description": "Correo electrónico del usuario"
+          },
+          "password": {
+            "type": "string",
+            "example": "123456",
+            "description": "Contraseña del usuario",
+            "minLength": 6
+          }
+        },
+        "required": [
+          "applicationCode",
+          "email",
+          "password"
         ]
       },
       "TokenIntrospectionDto": {
@@ -8834,6 +9270,55 @@
           "roleId"
         ]
       },
+      "SessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "logout_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true
+          },
+          "user_agent": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "application_id",
+          "login_at",
+          "logout_at",
+          "ip",
+          "user_agent",
+          "active"
+        ]
+      },
       "UpdateUserRoleStatusDto": {
         "type": "object",
         "properties": {
@@ -8864,6 +9349,59 @@
         },
         "required": [
           "roleIds"
+        ]
+      },
+      "SessionWithEmailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "logout_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true
+          },
+          "user_agent": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "user_email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "application_id",
+          "login_at",
+          "logout_at",
+          "ip",
+          "user_agent",
+          "active"
         ]
       },
       "CreateModuleDto": {
@@ -9144,6 +9682,10 @@
             "type": "string",
             "example": "abc97121-c050-4bbe-a6e1-b39ccb68da0b"
           },
+          "user_email": {
+            "type": "string",
+            "nullable": true
+          },
           "moduleName": {
             "type": "string",
             "example": "IAM"
@@ -9192,6 +9734,7 @@
         },
         "required": [
           "id",
+          "user_email",
           "moduleName",
           "entityName",
           "action",
@@ -9238,6 +9781,10 @@
           "userId": {
             "type": "string"
           },
+          "user_email": {
+            "type": "string",
+            "nullable": true
+          },
           "moduleName": {
             "type": "string"
           },
@@ -9273,6 +9820,7 @@
         "required": [
           "id",
           "userId",
+          "user_email",
           "moduleName",
           "entityName",
           "recordId",
@@ -9375,6 +9923,10 @@
             "type": "string",
             "format": "email"
           },
+          "user_email": {
+            "type": "string",
+            "format": "email"
+          },
           "sessions": {
             "type": "number"
           },
@@ -9387,6 +9939,7 @@
         "required": [
           "userId",
           "email",
+          "user_email",
           "sessions",
           "lastAccess"
         ]
@@ -9437,6 +9990,10 @@
             "type": "string",
             "format": "email"
           },
+          "user_email": {
+            "type": "string",
+            "format": "email"
+          },
           "sessions": {
             "type": "number"
           },
@@ -9452,6 +10009,7 @@
         "required": [
           "userId",
           "email",
+          "user_email",
           "sessions",
           "lastAccess",
           "rank"
@@ -9503,6 +10061,10 @@
             "type": "string",
             "format": "email"
           },
+          "user_email": {
+            "type": "string",
+            "format": "email"
+          },
           "daysWithoutActivity": {
             "type": "object",
             "nullable": true
@@ -9516,6 +10078,7 @@
         "required": [
           "userId",
           "email",
+          "user_email",
           "daysWithoutActivity",
           "lastAccess"
         ]

@@ -105,10 +105,11 @@ export async function apiRequest(path, options = {}, allowRefresh = true) {
   });
 }
 
-export function normalizeCollection(data) {
+export function normalizeCollection(data, { strict = false } = {}) {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.data)) return data.data;
   if (Array.isArray(data?.items)) return data.items;
   if (Array.isArray(data?.records)) return data.records;
+  if (strict) throw new Error("La respuesta del servidor no contiene una colección válida.");
   return [];
 }

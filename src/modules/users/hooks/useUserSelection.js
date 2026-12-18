@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { usersService } from "../../administration/services/catalogServices";
 import { useAuthStore } from "../../../services/auth/authStore";
 
-export default function useUserSelection() {
+export default function useUserSelection({ initialUserId = "" } = {}) {
   const profileId = useAuthStore((state) => state.user?.id);
   const profileIdRef = useRef(profileId);
   profileIdRef.current = profileId;
@@ -22,6 +22,7 @@ export default function useUserSelection() {
         if (!active) return;
         setUsers(records);
         const preferred =
+          records.find((user) => String(user.id) === String(initialUserId))?.id ??
           records.find(
             (user) => String(user.id) === String(profileIdRef.current),
           )?.id ??
@@ -39,7 +40,7 @@ export default function useUserSelection() {
     return () => {
       active = false;
     };
-  }, [reloadId]);
+  }, [reloadId, initialUserId]);
 
   const reloadUsers = () => setReloadId((current) => current + 1);
 

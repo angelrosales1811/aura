@@ -63,8 +63,9 @@ export default function RelationCatalog({
   loadParentOptions,
   service,
   options = {},
+  initialParentId = "",
 }) {
-  const [parentId, setParentId] = useState("");
+  const [parentId, setParentId] = useState(initialParentId);
   const [selectedApplicationId, setSelectedApplicationId] = useState("");
   const [applicationParentOptionsState, setApplicationParentOptionsState] =
     useState({ applicationId: "", options: [], loading: false });

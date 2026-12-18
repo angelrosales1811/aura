@@ -5,9 +5,9 @@ import { getMenuOrderChange, readMenuElementOrder } from "./menuElementOrder";
 function createRelationService(path) {
   const parentPath = (parentId) => path.replace("{id}", encodeURIComponent(parentId));
   return {
-    getAll(parentId) {
-      return apiRequest(`/${parentPath(parentId)}?includeInactive=true`)
-        .then(normalizeCollection);
+    getAll(parentId, { signal, strict = false } = {}) {
+      return apiRequest(`/${parentPath(parentId)}?includeInactive=true`, { signal })
+        .then((data) => normalizeCollection(data, { strict }));
     },
     create(parentId, payload) {
       return apiRequest(`/${parentPath(parentId)}`, {
