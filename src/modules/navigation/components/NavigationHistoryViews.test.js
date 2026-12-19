@@ -91,22 +91,22 @@ test("keeps catalog cells disabled for short values and opens truncated or copya
   assert.match(render({ value: null, alwaysOpen: true }), /disabled=""/);
 });
 
-test("shows simulation subject separately from executor and result", async () => {
-  const { AuditSimulationActivity } = await server.ssrLoadModule(
+test("event details retain the simulated subject and executor", async () => {
+  const { AuditDetails } = await server.ssrLoadModule(
     "/src/modules/navigation/components/NavigationHistoryViews.jsx",
   );
   const html = renderToStaticMarkup(
-    createElement(AuditSimulationActivity, {
-      events: [
-        {
-          id: "418",
-          action: "SIMULATE_ROLE_MENU",
-          userId: "actor-uuid",
-          newValues: { simulatedRoleId: "role-uuid" },
-          success: false,
-        },
-      ],
-      onSelect() {},
+    createElement(AuditDetails, {
+      event: {
+        id: "418",
+        action: "SIMULATE_ROLE_MENU",
+        userId: "actor-uuid",
+        newValues: { simulatedRoleId: "role-uuid" },
+        success: false,
+        oldValues: null,
+      },
+      onClose() {},
+      onCompare() {},
       onCopy() {},
     }),
   );
@@ -158,7 +158,11 @@ test("renders a shared record timeline with chronological events and real transi
   assert.match(html, /ACTIVATE/);
   assert.match(html, /Inactivo → Activo/);
   assert.match(html, /Activo → Inactivo/);
-  assert.match(html, /Inspeccionar/);
+  assert.match(html, /class="audit-history__event-grid"/);
+  assert.match(html, /data-tooltip="Inspeccionar"/);
+  assert.match(html, /aria-label="Inspeccionar evento 357"/);
+  assert.match(html, /lucide-text-search/);
+  assert.doesNotMatch(html, />Inspeccionar<\/button>/);
   assert.match(html, /no representa el historial completo/);
 });
 
@@ -218,48 +222,74 @@ test("shows functional and metadata changes without treating simulation data as 
   assert.doesNotMatch(simulation, /Cambios funcionales observables:/);
 });
 
-test("initially shows the application selector without the remaining history controls", async () => {
+test("initially shows the user selector without the remaining history controls", async () => {
   const { default: NavigationHistory } = await server.ssrLoadModule(
     "/src/modules/navigation/pages/NavigationHistory.jsx",
   );
   const html = renderToStaticMarkup(createElement(NavigationHistory));
-  assert.match(html, /Seleccione una aplicación/);
+  assert.match(html, /Seleccione un usuario/);
   assert.doesNotMatch(
     html,
-    /Historial General|Línea de Tiempo|TODOS|Exportar tabla a Excel/,
+    /Historial General|Línea de Tiempo|Fecha inicio|Enviar consulta|Exportar tabla a Excel|Seleccione una aplicación/,
   );
 });
 
-test("shows catalog controls and action options after selecting an application", async () => {
+test("shows date controls after selecting a user and catalog controls only with results", async () => {
   const { AuditFilters } = await server.ssrLoadModule(
     "/src/modules/navigation/components/NavigationHistoryControls.jsx",
   );
+  const props = {
+    userId: "user-1",
+    users: [{ id: "user-1", email: "ana@example.test" }],
+    dates: { startDate: "", endDate: "" },
+    action: "UPDATE",
+    actions: ["CREATE", "UPDATE"],
+    search: "",
+    result: "all",
+    visibleColumns: ["id", "action"],
+    maxCharacters: 20,
+    onUserChange() {},
+    onDatesChange() {},
+    onPreset() {},
+    onClear() {},
+    onSubmit() {},
+    onAction() {},
+    onRefresh() {},
+    onExport() {},
+    onSearch() {},
+    onResult() {},
+    onVisibleColumns() {},
+    onMaxCharacters() {},
+  };
+  const before = renderToStaticMarkup(
+    createElement(AuditFilters, { ...props, hasData: false }),
+  );
+  const loading = renderToStaticMarkup(
+    createElement(AuditFilters, { ...props, hasData: true, loading: true }),
+  );
   const html = renderToStaticMarkup(
-    createElement(AuditFilters, {
-      applicationId: "app-1",
-      action: "UPDATE",
-      actions: ["CREATE", "UPDATE"],
-      applications: [{ id: "app-1", name: "Aplicación de prueba" }],
-      hasData: true,
-      search: "",
-      result: "all",
-      visibleColumns: ["id", "action"],
-      maxCharacters: 20,
-      onApplicationChange() {},
-      onAction() {},
-      onRefresh() {},
-      onExport() {},
-      onSearch() {},
-      onResult() {},
-      onVisibleColumns() {},
-      onMaxCharacters() {},
-    }),
+    createElement(AuditFilters, { ...props, hasData: true }),
   );
 
+  for (const pending of [before, loading]) {
+    assert.match(pending, /Fecha inicio/);
+    assert.match(pending, /Enviar consulta/);
+    assert.doesNotMatch(
+      pending,
+      /Buscar registros|Columnas visibles|Exportar tabla a Excel/,
+    );
+  }
+
   assert.match(html, /TODOS/);
-  assert.ok(html.indexOf("TODOS") < html.indexOf("CREATE"));
+  assert.match(html, /ana@example\.test/);
   assert.match(html, /value="UPDATE" selected=""/);
-  assert.match(html, /Aplicación de prueba/);
+  assert.match(html, /Fecha inicio/);
+  assert.match(html, /Fecha fin/);
+  assert.match(html, />Hoy<\/button>/);
+  assert.match(html, />1 semana<\/button>/);
+  assert.match(html, /Limpiar filtros/);
+  assert.match(html, /Enviar consulta/);
+  assert.doesNotMatch(html, /Seleccione una aplicación|1 mes/);
   assert.match(html, /catalog-refresh tooltip catalog-icon-action/);
   assert.match(html, /catalog-export-button tooltip catalog-icon-action/);
   assert.match(html, /Exportar tabla a Excel/);

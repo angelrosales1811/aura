@@ -6,7 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "../../../services/auth/authStore";
 import {
   getPendingRequestCount,
@@ -17,6 +17,7 @@ import Avatar from "../../../shared/components/Avatar";
 import CatalogModal from "../../../shared/components/CatalogModal";
 import PageContainer from "../../../shared/pages/PageContainer";
 import { formatDateTime } from "../../../shared/utils/formatDateTime";
+import { getInitials } from "../../../shared/utils/getInitials";
 import { getCatalogPermissions } from "../../../shared/utils/iamPermissions";
 import {
   applicationsService,
@@ -25,6 +26,7 @@ import {
 } from "../../administration/services/catalogServices";
 import { userRolesService } from "../../relations/services/relationServices";
 import UserSelector, {
+  findUserByEmail,
   isUserSearchTermValid,
   USER_SEARCH_MINIMUM_CHARACTERS,
   userOptionLabel,
@@ -105,15 +107,6 @@ function userName(user) {
     ?.trim();
 }
 
-function initials(user) {
-  return userName(user)
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
-
 export function UserRolesIdentity({ user }) {
   return (
     <section
@@ -123,7 +116,7 @@ export function UserRolesIdentity({ user }) {
       <Avatar
         className="user-roles__avatar"
         src={user.avatar_url}
-        fallback={initials(user)}
+        fallback={getInitials(userName(user))}
       />
       <span className="user-roles__updated">
         Actualizado: {formatDateTime(user.updated_at ?? user.updatedAt)}
@@ -134,6 +127,8 @@ export function UserRolesIdentity({ user }) {
 }
 
 export default function UserRolesPage() {
+  const [searchParams] = useSearchParams();
+  const initialEmail = useRef(searchParams.get("email")?.trim() ?? "");
   const profile = useAuthStore((state) => state.user);
   const sessionStatus = useAuthStore((state) => state.sessionStatus);
   const menus = useMenuStore((state) => state.menus);
@@ -151,7 +146,7 @@ export default function UserRolesPage() {
     userPermissions.create &&
     canReadRoles &&
     hasMenuRoute(menus, RELATIONS_PATH);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialEmail.current);
   const [searchState, setSearchState] = useState({
     query: "",
     users: [],
@@ -414,6 +409,7 @@ export default function UserRolesPage() {
     : isUserSearchTermValid(query);
 
   const selectUser = (user) => {
+    initialEmail.current = "";
     setSelectedUser(user);
     setQuery(userOptionLabel(user));
     setDetail(null);
@@ -421,11 +417,26 @@ export default function UserRolesPage() {
   };
 
   const changeUserQuery = (value) => {
+    initialEmail.current = "";
     setSelectedUser(null);
     setQuery(value);
     setDetail(null);
     setLoadError("");
   };
+
+  useEffect(() => {
+    const email = initialEmail.current;
+    if (
+      !email ||
+      selectedUser ||
+      !searchState.completed ||
+      searchState.query !== email
+    ) {
+      return;
+    }
+    const user = findUserByEmail(searchState.users, email);
+    if (user) selectUser(user);
+  }, [searchState, selectedUser, selectUser]);
 
   const openDetail = (assignment) => {
     const role = currentExtra?.roles[assignment.role_id];

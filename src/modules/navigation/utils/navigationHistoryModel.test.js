@@ -9,7 +9,6 @@ import {
   auditTransition,
   compareNavigationAudit,
   describeNavigationAction,
-  navigationAuditMetrics,
   simulationSubject,
   sortAuditTimeline,
 } from "./navigationHistoryModel.js";
@@ -51,7 +50,7 @@ test("validates paginated audit response and preserves string IDs and failure", 
   );
 });
 
-test("separates known simulations, unknown actions, state transitions and page metrics", () => {
+test("separates known simulations, unknown actions and state transitions", () => {
   const events = [
     {
       action: "SIMULATE_USER_MENU",
@@ -79,8 +78,6 @@ test("separates known simulations, unknown actions, state transitions and page m
     auditTransition({ action: "ACTIVATE" }),
     "Transición no disponible",
   );
-  assert.equal(navigationAuditMetrics(events).simulations, 2);
-  assert.equal(navigationAuditMetrics(events).failed, 1);
 });
 
 test("compares menu-item reorder by stable id and separates metadata", () => {

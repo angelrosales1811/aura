@@ -1,4 +1,4 @@
-import { Eye } from "lucide-react";
+import { Eye, TextSearch } from "lucide-react";
 import { useMemo, useState } from "react";
 import CatalogCellValue from "../../../shared/components/CatalogCellValue";
 import CatalogSortHeader from "../../../shared/components/CatalogSortHeader";
@@ -12,7 +12,6 @@ import {
   auditTransition,
   compareNavigationAudit,
   describeNavigationAction,
-  navigationAuditMetrics,
   simulationSubject,
   sortAuditTimeline,
 } from "../utils/navigationHistoryModel";
@@ -293,35 +292,53 @@ export function AuditTimeline({
             {group.map((event) => {
               const transition = auditTransition(event);
               return (
-                <article key={event.id}>
-                  <small>
+                <article className="audit-history__event-grid" key={event.id}>
+                  <small className="audit-history__event-cell">
                     {formatDateTime(event.createdAt)} · #{event.id}
                   </small>
-                  <strong title={describeNavigationAction(event.action).label}>
+                  <strong
+                    className="audit-history__event-cell"
+                    title={describeNavigationAction(event.action).label}
+                  >
                     {event.action}
                   </strong>
-                  {!hasSharedRecord && (
-                    <span>
-                      {event.entityName ?? "Entidad no disponible"} ·{" "}
-                      <AuditIdentifier value={event.recordId} onCopy={onCopy} />
-                    </span>
-                  )}
-                  <span>
+                  <span className="audit-history__event-cell">
+                    {event.entityName ?? "Entidad no disponible"}
+                    {!hasSharedRecord && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <AuditIdentifier
+                          value={event.recordId}
+                          onCopy={onCopy}
+                        />
+                      </>
+                    )}
+                  </span>
+                  <span className="audit-history__event-cell">
                     Ejecutor:{" "}
-                    <AuditIdentifier value={event.userId} onCopy={onCopy} /> ·{" "}
+                    <AuditIdentifier value={event.userId} onCopy={onCopy} />
+                  </span>
+                  <span className="audit-history__event-cell">
                     <AuditResult success={event.success} />
+                    <span
+                      className={
+                        transition === "Transición no disponible"
+                          ? "audit-history__timeline-unavailable"
+                          : "audit-history__timeline-transition"
+                      }
+                    >
+                      {transition}
+                    </span>
                   </span>
-                  <span
-                    className={
-                      transition === "Transición no disponible"
-                        ? "audit-history__timeline-unavailable"
-                        : "audit-history__timeline-transition"
-                    }
+                  <button
+                    type="button"
+                    className="audit-history__inspect tooltip"
+                    data-tooltip="Inspeccionar"
+                    aria-label={`Inspeccionar evento ${event.id}`}
+                    onClick={() => onSelect(event)}
                   >
-                    {transition}
-                  </span>
-                  <button type="button" onClick={() => onSelect(event)}>
-                    Inspeccionar
+                    <TextSearch size={17} aria-hidden="true" />
                   </button>
                 </article>
               );
@@ -329,70 +346,6 @@ export function AuditTimeline({
           </section>
         ))}
       </div>
-    </section>
-  );
-}
-
-export function AuditSimulationActivity({ events, onSelect, onCopy }) {
-  const simulations = events.filter(
-    (event) => describeNavigationAction(event.action).category === "simulation",
-  );
-  const metrics = navigationAuditMetrics(simulations);
-  return (
-    <section className="audit-history__card">
-      <h2>Actividad de Simulación</h2>
-      <p>
-        Consultas administrativas de la página cargada y filtros locales
-        aplicados.
-      </p>
-      <div className="audit-history__metrics">
-        {[
-          ["Por usuario", metrics.userSimulations],
-          ["Por rol", metrics.roleSimulations],
-          ["Exitosas", metrics.success],
-          ["Fallidas", metrics.failed],
-        ].map(([label, count]) => (
-          <article key={label}>
-            <span>{label}</span>
-            <strong>{count}</strong>
-          </article>
-        ))}
-      </div>
-      {!simulations.length && (
-        <p>No hay simulaciones en los registros mostrados.</p>
-      )}
-      {simulations.map((event) => {
-        const subject = simulationSubject(event);
-        return (
-          <article className="audit-history__simulation" key={event.id}>
-            <div>
-              <strong>
-                {describeNavigationAction(event.action).label} · #{event.id}
-              </strong>
-              <span>
-                {formatDateTime(event.createdAt)} ·{" "}
-                <AuditResult success={event.success} />
-              </span>
-              <span>
-                Ejecutor:{" "}
-                <AuditIdentifier value={event.userId} onCopy={onCopy} />
-              </span>
-              <span>
-                {subject?.type ?? "Sujeto"} simulado:{" "}
-                <AuditIdentifier value={subject?.id} onCopy={onCopy} />
-              </span>
-              <span>
-                Aplicación:{" "}
-                <AuditIdentifier value={event.applicationId} onCopy={onCopy} />{" "}
-                · IP: <AuditIdentifier value={event.ip} onCopy={onCopy} />
-              </span>
-            </div>
-            <button type="button" onClick={() => onSelect(event)}>
-              Detalles
-            </button>
-          </article>
-        );
-      })}
     </section>
   );
 }

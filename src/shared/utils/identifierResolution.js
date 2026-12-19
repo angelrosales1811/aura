@@ -128,7 +128,7 @@ export function readIdentifierValue(record, field) {
 }
 
 export function resolveEntityName(entity, config) {
-  if (!config || !entity || typeof entity !== "object") return "";
+  if (!config || !entity || typeof entity !== "object") return undefined;
   return config.nameKeys
     .map((key) => entity[key])
     .find((value) => value !== undefined && value !== null && value !== "");

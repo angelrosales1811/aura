@@ -37,6 +37,7 @@ export default function CatalogToolbar({
   onApplicationChange,
   applicationsLoading = false,
   entityFilter,
+  showEntityFilterWithoutApplication = false,
   menuRef,
   className = "",
   statusLabel = "Estado",
@@ -53,7 +54,9 @@ export default function CatalogToolbar({
   const showCatalogControls =
     !showApplicationFilter || Boolean(selectedApplicationId);
   const showEntityFilter =
-    showApplicationFilter && Boolean(selectedApplicationId) && entityFilter;
+    entityFilter &&
+    ((showApplicationFilter && Boolean(selectedApplicationId)) ||
+      (!showApplicationFilter && showEntityFilterWithoutApplication));
 
   return (
     <section
@@ -79,7 +82,7 @@ export default function CatalogToolbar({
                 value={entityFilter.value}
                 onChange={(event) => entityFilter.onChange(event.target.value)}
                 disabled={
-                  !selectedApplicationId ||
+                  (showApplicationFilter && !selectedApplicationId) ||
                   entityFilter.loading ||
                   entityFilter.disabled ||
                   (!entityFilter.allowEmptyOptions &&

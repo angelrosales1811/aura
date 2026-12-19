@@ -1754,7 +1754,7 @@ pre {
 
 .user-roles__layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: var(--space-4);
 }
@@ -3336,6 +3336,10 @@ button:disabled {
   order: 1;
 }
 
+.catalog-form .catalog-form__context-field {
+  grid-column: 1 / -1;
+}
+
 .catalog-form .catalog-field--span-2,
 .catalog-view-grid .catalog-field--span-2 {
   grid-column: span 2;
@@ -3493,6 +3497,71 @@ button:disabled {
   grid-template-columns: repeat(var(--catalog-row-columns), minmax(0, 1fr));
   min-width: 0;
   gap: var(--space-2);
+}
+
+.catalog-view-grid__group--user-profile {
+  grid-template-rows: none;
+}
+
+.catalog-user-profile__row {
+  grid-template-columns: repeat(var(--catalog-row-columns), minmax(0, 1fr));
+}
+
+.catalog-user-profile__avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand-400) 22%, transparent);
+  color: var(--brand-200);
+  font-size: 1rem;
+  font-weight: var(--weight-semibold);
+}
+
+.catalog-user-profile__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.catalog-user-profile__roles {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.catalog-user-profile__roles > .catalog-view-value-row {
+  flex: 1;
+}
+
+.catalog-user-profile__roles-link {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--brand-200);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.catalog-user-profile__roles-link:hover {
+  border-color: var(--brand-300);
+  background: rgba(93, 132, 226, 0.12);
+  color: var(--text-primary);
+}
+
+.catalog-user-profile__roles-link:focus-visible {
+  outline: 2px solid var(--brand-300);
+  outline-offset: 2px;
 }
 
 .catalog-view-grid .catalog-view-grid__row > .catalog-view-field {

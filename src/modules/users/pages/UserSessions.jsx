@@ -402,8 +402,6 @@ function SessionPanel({
           mode="view"
           catalogType="sessions"
           record={viewRecord}
-          getById={permissions.read ? sessionServices.getById : undefined}
-          resolveIdentifiers={false}
           onClose={() => setViewRecord(null)}
         />
       )}

@@ -1,5 +1,9 @@
-import { validateNumberValue } from "../../../shared/utils/numberInput";
 import { isEmptyRequiredValue } from "../../../shared/utils/isEmptyRequiredValue";
+import { validateNumberValue } from "../../../shared/utils/numberInput";
+import {
+  formatPersonName,
+  sanitizePersonName,
+} from "../../../shared/utils/personName";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -10,13 +14,48 @@ export const CATALOG_SCHEMAS = {
     createFields: [],
     editFields: [],
     required: [],
-    fields: {},
+    viewRows: [
+      ["user_id", "user_email", "application_id"],
+      ["login_at", "logout_at", "duration"],
+      ["user_agent", "ip"],
+    ],
+    fields: {
+      user_id: {
+        label: "Usuario",
+        identifierNameKeys: ["full_name", "fullName"],
+        identifierValueLabel: "nombre",
+      },
+      user_email: {
+        label: "Correo",
+        viewFallbacks: [{ identifierKey: "user_id", property: "email" }],
+      },
+      application_id: { label: "Aplicación" },
+      login_at: { label: "Inicio" },
+      logout_at: { label: "Cierre" },
+      duration: { label: "Duración" },
+      user_agent: { label: "Plataforma" },
+      ip: { label: "IP" },
+    },
   },
   "menu-items": {
     label: "Elemento de Menú",
     requireDetailForEdit: true,
-    createFields: ["application_id", "module_id", "internal_name", "external_name", "route", "icon"],
-    editFields: ["application_id", "module_id", "internal_name", "external_name", "route", "icon"],
+    createFields: [
+      "application_id",
+      "module_id",
+      "internal_name",
+      "external_name",
+      "route",
+      "icon",
+    ],
+    editFields: [
+      "application_id",
+      "module_id",
+      "internal_name",
+      "external_name",
+      "route",
+      "icon",
+    ],
     required: ["application_id", "module_id", "internal_name", "external_name"],
     editRequired: ["internal_name", "external_name"],
     omitOnEdit: ["application_id"],
@@ -24,10 +63,16 @@ export const CATALOG_SCHEMAS = {
     sendEmptyOnEdit: ["route", "icon"],
     fields: {
       application_id: {
-        label: "Aplicación", type: "select", optionsSource: "applications", sourceKey: "applicationId",
+        label: "Aplicación",
+        type: "select",
+        optionsSource: "applications",
+        sourceKey: "applicationId",
       },
       module_id: {
-        label: "Módulo", type: "select", optionsSource: "modules", sourceKey: "moduleId",
+        label: "Módulo",
+        type: "select",
+        optionsSource: "modules",
+        sourceKey: "moduleId",
         activeApplicationScoped: true,
       },
       internal_name: { label: "Nombre interno", type: "text", maxLength: 100 },
@@ -39,14 +84,29 @@ export const CATALOG_SCHEMAS = {
   menus: {
     label: "Menú",
     requireDetailForEdit: true,
-    createFields: ["internal_name", "external_name", "icon", "display_order", "application_id"],
+    createFields: [
+      "internal_name",
+      "external_name",
+      "icon",
+      "display_order",
+      "application_id",
+    ],
     editFields: ["internal_name", "external_name", "icon", "display_order"],
-    required: ["internal_name", "external_name", "display_order", "application_id"],
+    required: [
+      "internal_name",
+      "external_name",
+      "display_order",
+      "application_id",
+    ],
     fields: {
       internal_name: { label: "Nombre interno", type: "text" },
       external_name: { label: "Nombre visible", type: "text" },
       icon: { label: "Icono Lucide", type: "lucide-icon" },
-      display_order: { label: "Orden de visualización", type: "number", min: 0 },
+      display_order: {
+        label: "Orden de visualización",
+        type: "number",
+        min: 0,
+      },
       application_id: {
         label: "Aplicación",
         type: "select",
@@ -58,13 +118,30 @@ export const CATALOG_SCHEMAS = {
     label: "Usuario",
     createFields: [],
     editFields: ["firstName", "lastName"],
-    editContextFields: ["full_name"],
+    editContextFields: ["full_name_edit"],
     clearEditFields: true,
     required: ["firstName", "lastName"],
     fields: {
-      full_name: { label: "Nombre Completo Actual", type: "text" },
-      firstName: { label: "Nombre", type: "text", maxLength: 100 },
-      lastName: { label: "Apellidos", type: "text", maxLength: 100 },
+      full_name_edit: {
+        label: "Nombre Completo Actual",
+        type: "text",
+        sourceKey: "full_name",
+      },
+      full_name: { label: "Nombre Completo", type: "text" },
+      firstName: {
+        label: "Nombre",
+        type: "text",
+        maxLength: 100,
+        sanitizeInput: sanitizePersonName,
+        formatOnSubmit: formatPersonName,
+      },
+      lastName: {
+        label: "Apellidos",
+        type: "text",
+        maxLength: 100,
+        sanitizeInput: sanitizePersonName,
+        formatOnSubmit: formatPersonName,
+      },
     },
   },
   applications: {
@@ -196,7 +273,10 @@ export function validateCatalogPayload(catalogType, payload, mode) {
   const schema = CATALOG_SCHEMAS[catalogType];
   const errors = {};
 
-  const required = mode === "edit" ? (schema.editRequired ?? schema.required) : schema.required;
+  const required =
+    mode === "edit"
+      ? (schema.editRequired ?? schema.required)
+      : schema.required;
   for (const field of required) {
     if (
       mode === "edit" &&
@@ -240,7 +320,8 @@ export function validateCatalogPayload(catalogType, payload, mode) {
         typeof payload[field] === "string" &&
         payload[field].length > config.maxLength
       ) {
-        errors[field] = `Debe contener como máximo ${config.maxLength} caracteres.`;
+        errors[field] =
+          `Debe contener como máximo ${config.maxLength} caracteres.`;
       }
     }
   }

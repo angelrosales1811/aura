@@ -10,6 +10,10 @@ import {
 import { PaginationCollectionError } from "../../../shared/utils/collectPaginatedRecords";
 import { createXlsxArchive } from "../../../shared/utils/createXlsxArchive";
 import { downloadFile } from "../../../shared/utils/downloadFile";
+import {
+  toUtcDayRange,
+  validateDateRange,
+} from "../../../shared/utils/dateRange";
 import { uniqueStringValues } from "../../../shared/utils/uniqueStringValues";
 import {
   applicationsService,
@@ -23,7 +27,6 @@ import {
 import {
   AuditComparison,
   AuditDetails,
-  AuditSimulationActivity,
   AuditTable,
   AuditTimeline,
 } from "../components/NavigationHistoryViews";
@@ -35,16 +38,14 @@ import {
   navigationHistorySortValue,
 } from "../utils/navigationHistoryColumns";
 import { navigationHistoryExportRows } from "../utils/navigationHistoryExport";
-import { describeNavigationAction } from "../utils/navigationHistoryModel";
 import "./NavigationHistory.css";
 
 const TABS = [
   { id: "history", label: "Historial General" },
   { id: "timeline", label: "Línea de Tiempo" },
-  { id: "comparison", label: "Comparador de Cambios" },
-  { id: "simulations", label: "Actividad de Simulación" },
 ];
 
+const COMPARISON_TAB = { id: "comparison", label: "Comparador de Cambios" };
 const CHARACTER_LIMIT_KEY = "catalogTable:historial-navegacion:maxCharacters";
 
 function readCharacterLimit() {
@@ -76,8 +77,11 @@ function errorMessage(error) {
 export default function NavigationHistory() {
   const idPrefix = useId();
   const snackbar = useSnackbar();
-  const [applicationId, setApplicationId] = useState("");
-  const { state, refresh } = useNavigationHistory(applicationId);
+  const [userId, setUserId] = useState("");
+  const [dates, setDates] = useState({ startDate: "", endDate: "" });
+  const [appliedFilters, setAppliedFilters] = useState(null);
+  const dateError = validateDateRange(dates);
+  const { state, refresh } = useNavigationHistory(appliedFilters);
   const [tab, setTab] = useState("history");
   const [timelineAscending, setTimelineAscending] = useState(false);
   const [action, setAction] = useState("");
@@ -89,7 +93,7 @@ export default function NavigationHistory() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [selectedId, setSelectedId] = useState(null);
-  const [applicationRevision, setApplicationRevision] = useState(0);
+  const [catalogRevision, setCatalogRevision] = useState(0);
   const [applications, setApplications] = useState({
     items: [],
     loading: true,
@@ -98,6 +102,8 @@ export default function NavigationHistory() {
   const [catalogs, setCatalogs] = useState({
     users: [],
     items: [],
+    usersLoading: true,
+    usersError: "",
     failed: false,
   });
 
@@ -116,25 +122,54 @@ export default function NavigationHistory() {
     return () => {
       active = false;
     };
-  }, [applicationRevision]);
+  }, [catalogRevision]);
 
   useEffect(() => {
-    if (!applicationId) return undefined;
     let active = true;
-    Promise.allSettled([usersService.getAll(), menuItemsService.getAll()]).then(
-      (results) => {
-        if (!active) return;
-        setCatalogs({
-          users: results[0].status === "fulfilled" ? results[0].value : [],
-          items: results[1].status === "fulfilled" ? results[1].value : [],
-          failed: results.some((result) => result.status === "rejected"),
-        });
-      },
-    );
+    const controller = new AbortController();
+    setCatalogs((current) => ({
+      ...current,
+      usersLoading: true,
+      usersError: "",
+    }));
+    usersService
+      .getAll(
+        {},
+        { signal: controller.signal, strict: true, showGlobalLoading: false },
+      )
+      .then((users) => {
+        if (users.some((user) => !user?.id))
+          throw new Error("La lista contiene usuarios sin identificador.");
+        if (active)
+          setCatalogs((current) => ({
+            ...current,
+            users,
+            usersLoading: false,
+          }));
+      })
+      .catch((error) => {
+        if (active)
+          setCatalogs((current) => ({
+            ...current,
+            usersLoading: false,
+            usersError: `No se pudieron cargar los usuarios: ${error.message}`,
+          }));
+      });
+    menuItemsService
+      .getAll({}, { signal: controller.signal, showGlobalLoading: false })
+      .then((items) => {
+        if (active)
+          setCatalogs((current) => ({ ...current, items, failed: false }));
+      })
+      .catch(() => {
+        if (active)
+          setCatalogs((current) => ({ ...current, items: [], failed: true }));
+      });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [applicationId]);
+  }, [catalogRevision]);
 
   const events = state.data ?? [];
   const actions = useMemo(
@@ -179,8 +214,7 @@ export default function NavigationHistory() {
       ),
     [catalogs.items],
   );
-  const changeApplication = (value) => {
-    setApplicationId(value);
+  const resetView = () => {
     setAction("");
     setSearch("");
     setResult("all");
@@ -188,6 +222,19 @@ export default function NavigationHistory() {
     setPage(1);
     setSelectedId(null);
     setTab("history");
+  };
+  const changeUser = (value) => {
+    setUserId(value);
+    setAppliedFilters(null);
+    resetView();
+  };
+  const submitHistory = (requestedDates) => {
+    if (!userId || validateDateRange(requestedDates)) return;
+    resetView();
+    setAppliedFilters({
+      ...toUtcDayRange(requestedDates),
+      ...(userId !== "__all__" ? { user_id: userId } : {}),
+    });
   };
   const refreshHistory = () => {
     setAction("");
@@ -267,64 +314,88 @@ export default function NavigationHistory() {
       title="Historial de Navegación"
       description="Auditoría y diagnóstico de cambios, relaciones y simulaciones de navegación."
       tabs={
-        applicationId &&
         state.data && (
           <PageTabs
-            tabs={TABS}
+            tabs={tab === "comparison" ? [...TABS, COMPARISON_TAB] : TABS}
             activeTab={tab}
-            onChange={setTab}
+            onChange={(nextTab) => {
+              if (tab === "comparison") setSelectedId(null);
+              setTab(nextTab);
+            }}
             idPrefix={idPrefix}
           />
         )
       }
     >
       <div className="audit-history">
-        <AuditFilters
-          applicationId={applicationId}
-          onApplicationChange={changeApplication}
-          applications={applications.items}
-          applicationsLoading={applications.loading}
-          action={action}
-          actions={actions}
-          onAction={(value) => {
-            setAction(value);
-            setPage(1);
-            setSelectedId(null);
-          }}
-          loading={state.loading}
-          hasData={Boolean(state.data)}
-          onRefresh={refreshHistory}
-          onExport={exportData}
-          search={search}
-          onSearch={(value) => {
-            setSearch(value);
-            setPage(1);
-            setSelectedId(null);
-          }}
-          result={result}
-          onResult={(value) => {
-            setResult(value);
-            setPage(1);
-            setSelectedId(null);
-          }}
-          visibleColumns={visibleColumns}
-          onVisibleColumns={changeVisibleColumns}
-          maxCharacters={maxCharacters}
-          onMaxCharacters={changeMaxCharacters}
-          onClearSort={() => setSorts([])}
-        />
+        {tab !== "comparison" && (
+          <AuditFilters
+            userId={userId}
+            onUserChange={changeUser}
+            users={catalogs.users}
+            usersLoading={catalogs.usersLoading}
+            dates={dates}
+            dateError={dateError}
+            onDatesChange={setDates}
+            onPreset={setDates}
+            onClear={() => {
+              setDates({ startDate: "", endDate: "" });
+              changeUser("");
+            }}
+            onSubmit={() => submitHistory(dates)}
+            action={action}
+            actions={actions}
+            onAction={(value) => {
+              setAction(value);
+              setPage(1);
+              setSelectedId(null);
+            }}
+            loading={state.loading}
+            hasData={events.length > 0}
+            onRefresh={refreshHistory}
+            onExport={exportData}
+            search={search}
+            onSearch={(value) => {
+              setSearch(value);
+              setPage(1);
+              setSelectedId(null);
+            }}
+            result={result}
+            onResult={(value) => {
+              setResult(value);
+              setPage(1);
+              setSelectedId(null);
+            }}
+            visibleColumns={visibleColumns}
+            onVisibleColumns={changeVisibleColumns}
+            maxCharacters={maxCharacters}
+            onMaxCharacters={changeMaxCharacters}
+            onClearSort={() => setSorts([])}
+          />
+        )}
         {applications.error && (
           <div className="audit-history__error" role="alert">
-            No se pudieron cargar las aplicaciones.{" "}
+            No se pudieron cargar los nombres de las aplicaciones.{" "}
             <button
               type="button"
-              onClick={() => setApplicationRevision((value) => value + 1)}
+              onClick={() => setCatalogRevision((value) => value + 1)}
             >
               Reintentar
             </button>
           </div>
         )}
-        {applicationId && catalogs.failed && (
+        {catalogs.usersError && (
+          <div className="audit-history__error" role="alert">
+            {catalogs.usersError}{" "}
+            <button
+              type="button"
+              onClick={() => setCatalogRevision((value) => value + 1)}
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+        {catalogs.failed && (
           <p className="audit-history__warning" role="status">
             No se pudieron cargar todos los catálogos; se mostrarán
             identificadores cuando no haya nombres disponibles.
@@ -353,12 +424,6 @@ export default function NavigationHistory() {
             actualiza para volver a intentar.
           </p>
         )} */}
-        {state.unassignedCount > 0 && (
-          <p className="audit-history__warning" role="status">
-            Se omitieron {state.unassignedCount} eventos sin una aplicación
-            identificable.
-          </p>
-        )}
         {state.data && (
           <>
             <div
@@ -394,65 +459,46 @@ export default function NavigationHistory() {
                   {tab === "timeline" && (
                     <AuditTimeline
                       events={pageItems}
-                      onSelect={(event) => setSelectedId(event.id)}
+                      onSelect={(event) => {
+                        setSelectedId(event.id);
+                        setTab("comparison");
+                      }}
                       onCopy={copy}
                       ascending={timelineAscending}
                       onOrderChange={setTimelineAscending}
                     />
                   )}
                   {tab === "comparison" && (
-                    <>
-                      <label className="audit-history__field">
-                        Evento de la página cargada
-                        <select
-                          value={selected?.id ?? ""}
-                          onChange={(event) =>
-                            setSelectedId(event.target.value || null)
-                          }
-                        >
-                          <option value="">Selecciona un evento</option>
-                          {pageItems.map((event) => (
-                            <option key={event.id} value={event.id}>
-                              #{event.id} ·{" "}
-                              {describeNavigationAction(event.action).label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <AuditComparison
-                        event={selected}
-                        onCopy={copy}
-                        itemNames={itemNames}
-                      />
-                    </>
-                  )}
-                  {tab === "simulations" && (
-                    <AuditSimulationActivity
-                      events={pageItems}
-                      onSelect={(event) => setSelectedId(event.id)}
+                    <AuditComparison
+                      event={selected}
                       onCopy={copy}
+                      itemNames={itemNames}
                     />
                   )}
                 </div>
-                <AuditDetails
-                  event={selected}
-                  onClose={() => setSelectedId(null)}
-                  onCompare={() => setTab("comparison")}
-                  onCopy={copy}
-                />
+                {tab !== "comparison" && (
+                  <AuditDetails
+                    event={selected}
+                    onClose={() => setSelectedId(null)}
+                    onCompare={() => setTab("comparison")}
+                    onCopy={copy}
+                  />
+                )}
               </div>
-              <AuditPagination
-                data={pageData}
-                onPage={(value) => {
-                  setPage(value);
-                  setSelectedId(null);
-                }}
-                onLimit={(value) => {
-                  setLimit(value);
-                  setPage(1);
-                  setSelectedId(null);
-                }}
-              />
+              {tab !== "comparison" && (
+                <AuditPagination
+                  data={pageData}
+                  onPage={(value) => {
+                    setPage(value);
+                    setSelectedId(null);
+                  }}
+                  onLimit={(value) => {
+                    setLimit(value);
+                    setPage(1);
+                    setSelectedId(null);
+                  }}
+                />
+              )}
             </div>
           </>
         )}

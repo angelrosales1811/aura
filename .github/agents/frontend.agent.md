@@ -172,11 +172,10 @@ Ejecuta las comprobaciones disponibles:
 
 - Build.
 - Lint.
-- Pruebas.
+- Pruebas mínimas necesarias.
 - Navegación.
 - Estados.
 - Permisos.
-- Renderizado.
 
 ### 9. REVISAR
 

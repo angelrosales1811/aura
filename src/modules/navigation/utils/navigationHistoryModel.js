@@ -73,26 +73,3 @@ export function sortAuditTimeline(events, ascending = false) {
     return ascending ? aTime - bTime : bTime - aTime;
   });
 }
-
-export function navigationAuditMetrics(events) {
-  return {
-    modifications: events.filter(
-      (event) =>
-        describeNavigationAction(event.action).category === "modification",
-    ).length,
-    simulations: events.filter(
-      (event) =>
-        describeNavigationAction(event.action).category === "simulation",
-    ).length,
-    success: events.filter((event) => event.success).length,
-    failed: events.filter((event) => !event.success).length,
-    entities: new Set(events.map((event) => event.entityName).filter(Boolean))
-      .size,
-    userSimulations: events.filter(
-      (event) => event.action === "SIMULATE_USER_MENU",
-    ).length,
-    roleSimulations: events.filter(
-      (event) => event.action === "SIMULATE_ROLE_MENU",
-    ).length,
-  };
-}

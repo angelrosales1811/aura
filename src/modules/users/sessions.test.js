@@ -42,6 +42,9 @@ const { default: UserSessionsPage } = await server.ssrLoadModule(
 const { default: CatalogTable } = await server.ssrLoadModule(
   "/src/shared/components/CatalogTable.jsx",
 );
+const { default: CatalogModal } = await server.ssrLoadModule(
+  "/src/shared/components/CatalogModal.jsx",
+);
 const { default: DateRangeFilter } = await server.ssrLoadModule(
   "/src/shared/components/DateRangeFilter.jsx",
 );
@@ -67,6 +70,62 @@ const { normalizeTableColumns } = await server.ssrLoadModule(
 const { login, googleCallback } = await server.ssrLoadModule(
   "/src/modules/auth/authService.js",
 );
+
+test("session detail uses the table data and renders the requested three-row layout", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(CatalogModal, {
+      isOpen: true,
+      mode: "view",
+      catalogType: "sessions",
+      resolveIdentifiers: false,
+      record: {
+        id: "session-1",
+        user_id: "user-1",
+        user: { full_name: "Ana Roma", email: "ana@example.test" },
+        user_email: "ana@example.test",
+        application_id: "application-1",
+        login_at: "2026-12-18T17:00:00Z",
+        logout_at: "2026-12-18T18:00:00Z",
+        duration: 90062000,
+        user_agent: "Browser",
+        ip: "127.0.0.1",
+        active: false,
+      },
+      onClose() {},
+    }),
+  );
+  const row3 = html.indexOf(
+    'class="catalog-view-grid__row" style="--catalog-row-columns:3"',
+  );
+  const secondRow3 = html.indexOf(
+    'class="catalog-view-grid__row" style="--catalog-row-columns:3"',
+    row3 + 1,
+  );
+  const row2 = html.indexOf(
+    'class="catalog-view-grid__row" style="--catalog-row-columns:2"',
+  );
+  assert.ok(row3 >= 0 && row3 < secondRow3 && secondRow3 < row2);
+  const labels = [...html.matchAll(/<span class="catalog-view-label">([^<]+)<\/span>/g)]
+    .map(([, label]) => label);
+  assert.deepEqual(labels, [
+    "Usuario",
+    "Correo",
+    "Aplicación",
+    "Inicio",
+    "Cierre",
+    "Duración",
+    "Plataforma",
+    "IP",
+  ]);
+  assert.match(html, /ana@example\.test/);
+  assert.match(html, /title="user-1">Ana Roma/);
+  assert.match(html, /01 01:01:02/);
+  assert.match(html, /title="user-1"/);
+  assert.match(html, /title="application-1"/);
+  assert.match(html, /title="Copiar ID de usuario"/);
+  assert.match(html, /title="Copiar nombre de usuario"/);
+  assert.match(html, /title="Copiar ID de aplicación"/);
+});
 
 test("authentication sends this client's application code in both login flows", async () => {
   const originalFetch = globalThis.fetch;

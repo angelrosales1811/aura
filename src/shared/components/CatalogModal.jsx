@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   CATALOG_SCHEMAS,
   validateCatalogPayload,
@@ -27,7 +29,9 @@ import { getGridColumnSpan } from "../utils/getGridColumnSpan";
 import { layoutViewFields } from "../utils/layoutViewFields";
 import { formatInputLabel } from "../utils/formatInputLabel";
 import { isEmptyRequiredValue } from "../utils/isEmptyRequiredValue";
+import { getInitials } from "../utils/getInitials";
 import { filterOptionsByApplication } from "../utils/filterOptionsByApplication";
+import Avatar from "./Avatar";
 import AuditFields from "./AuditFields";
 import CatalogModalHeader from "./CatalogModalHeader";
 import ViewFieldRows from "./ViewFieldRows";
@@ -81,10 +85,12 @@ export function buildCatalogPayload(schema, values, mode, record) {
       schema.omitUnchangedOnEdit?.includes(field) &&
       String(values[field] ?? "") === String(original[field] ?? "")
     ) return result;
+    const value =
+      schema.fields[field]?.formatOnSubmit?.(values[field]) ?? values[field];
     if (field === "module_ids") {
-      result[field] = values[field] ? [values[field]] : [];
-    } else if (values[field] !== "" && values[field] !== undefined) {
-      result[field] = values[field];
+      result[field] = value ? [value] : [];
+    } else if (value !== "" && value !== undefined) {
+      result[field] = value;
     } else if (
       mode === "edit" &&
       schema.sendEmptyOnEdit?.includes(field) &&
@@ -243,9 +249,19 @@ export default function CatalogModal({
     mode === "create" ? item.active !== false : true,
   );
 
+  const recordForViewColumns = schema.viewRows
+    ? {
+        ...(viewRecord ?? {}),
+        ...Object.fromEntries(
+          schema.viewRows
+            .flat()
+            .map((key) => [key, viewRecord?.[key] ?? null]),
+        ),
+      }
+    : viewRecord ?? {};
   const viewColumns =
     mode === "view"
-      ? normalizeTableColumns([viewRecord ?? {}], {
+      ? normalizeTableColumns([recordForViewColumns], {
           ...getAdministrationTableColumns(catalogType),
           ...(getDefaultTableColumnConfig(catalogType) ?? {}),
         })
@@ -265,10 +281,22 @@ export default function CatalogModal({
     splitAuditColumns(viewEntries);
   const { grouped: identityViewEntries, remaining: otherViewEntries } =
     groupFirstMatchingTableColumns(regularViewEntries, CATALOG_VIEW_IDENTITY_GROUPS);
-  const viewLayout = layoutViewFields(otherViewEntries, {
-    firstRowFilled: identityViewEntries.length > 0,
-    getSpan: (key) => getGridColumnSpan(key, CATALOG_VIEW_FIELD_SPANS),
-  });
+  const viewLayout = schema.viewRows
+    ? {
+        firstRow: [],
+        rows: schema.viewRows
+          .map((row) =>
+            row
+              .map((key) => otherViewEntries.find((entry) => entry.key === key))
+              .filter(Boolean),
+          )
+          .filter((row) => row.length > 0),
+        forceRows: true,
+      }
+    : layoutViewFields(otherViewEntries, {
+        firstRowFilled: identityViewEntries.length > 0,
+        getSpan: (key) => getGridColumnSpan(key, CATALOG_VIEW_FIELD_SPANS),
+      });
   const gridFields = mode === "view" ? [] : fields;
   const regularFields = gridFields.filter(
     (field) => field !== "description",
@@ -296,10 +324,36 @@ export default function CatalogModal({
       .join(" ");
   };
 
+  const renderUserViewField = (key, label, content) => (
+    <div className="form-group catalog-view-field" key={key}>
+      <span className="catalog-view-label">{label}</span>
+      {content}
+    </div>
+  );
+  const userEmail =
+    typeof viewRecord?.email === "string" ? viewRecord.email.trim() : "";
+  const userRoleNames = Array.isArray(viewRecord?.roles)
+    ? viewRecord.roles
+        .filter((role) => role && role.active !== false)
+        .map((role) =>
+          typeof role.role_name === "string" ? role.role_name.trim() : "",
+        )
+        .filter(Boolean)
+    : [];
+  const userRoles = userRoleNames.join(" - ") || "—";
+  const rolesUrl = userEmail
+    ? `/usuarios/roles_usuario?${new URLSearchParams({ email: userEmail })}`
+    : null;
+
   const renderViewField = ({ key, label, ...column }) => {
     const span = getGridColumnSpan(key, CATALOG_VIEW_FIELD_SPANS);
     const type = identifierType(key);
     const config = IDENTIFIER_CONFIG[type];
+    const identifierNameKeys = schema.fields[key]?.identifierNameKeys;
+    const identifierConfig =
+      config && identifierNameKeys
+        ? { ...config, nameKeys: identifierNameKeys }
+        : config;
     const rawValue = readIdentifierValue(viewRecord, key);
     const isResolvedIdentifier =
       Boolean(config) &&
@@ -314,11 +368,21 @@ export default function CatalogModal({
       (item) => String(item.id) === String(rawValue),
     );
     const entityName =
-      resolveEntityName(identifierDetails[key], config) ??
-      resolveEntityName(viewRecord?.[type], config) ??
-      resolveEntityName(option, config) ??
+      resolveEntityName(identifierDetails[key], identifierConfig) ??
+      resolveEntityName(viewRecord?.[type], identifierConfig) ??
+      resolveEntityName(option, identifierConfig) ??
       rawValue;
-    const value = viewRecord?.[key];
+    const fieldValue = viewRecord?.[key];
+    const fallbackValue = (schema.fields[key]?.viewFallbacks ?? [])
+      .map(
+        ({ identifierKey, property }) =>
+          identifierDetails[identifierKey]?.[property],
+      )
+      .find((fallback) => fallback !== null && fallback !== undefined && fallback !== "");
+    const value =
+      fieldValue === null || fieldValue === undefined || fieldValue === ""
+        ? fallbackValue
+        : fieldValue;
 
     let content;
     if (isResolvedIdentifier) {
@@ -327,7 +391,9 @@ export default function CatalogModal({
           name={entityName}
           id={rawValue}
           entityLabel={config.label}
-          valueLabel={config.valueLabel}
+          valueLabel={
+            schema.fields[key]?.identifierValueLabel ?? config.valueLabel
+          }
           copyKey={key}
           copiedTarget={copiedTarget}
           onCopy={copyValue}
@@ -370,7 +436,13 @@ export default function CatalogModal({
       id: `catalog-${field}`,
       name: field,
       value: values[field] ?? "",
-      onChange: (event) => setField(field, event.target.value),
+      onChange: (event) =>
+        setField(
+          field,
+          fieldConfig.sanitizeInput
+            ? fieldConfig.sanitizeInput(event.target.value)
+            : event.target.value,
+        ),
       "aria-invalid": Boolean(error),
       "aria-describedby": error ? `catalog-${field}-error` : undefined,
       disabled:
@@ -540,15 +612,100 @@ export default function CatalogModal({
 
         {mode === "view" ? (
           <div className="catalog-view-grid catalog-view-grid--grouped">
-            <div className="catalog-view-grid__group catalog-view-grid__group--matrix catalog-view-grid__group--administration">
-              {identityViewEntries.length > 0 && (
-                <div
-                  className={`catalog-view-grid__identity${identityViewEntries.length === 4 ? " catalog-view-grid__identity--four" : ""}`}
-                >
-                  {identityViewEntries.map(renderViewField)}
-                </div>
+            <div
+              className={`catalog-view-grid__group catalog-view-grid__group--matrix catalog-view-grid__group--administration${catalogType === "users" ? " catalog-view-grid__group--user-profile" : ""}`}
+            >
+              {catalogType === "users" ? (
+                <>
+                  <div
+                    className="catalog-view-grid__row catalog-user-profile__row"
+                    style={{ "--catalog-row-columns": 3 }}
+                  >
+                    {renderUserViewField(
+                      "auth_user_id",
+                      "Auth User Id",
+                      <ViewValue
+                        value={viewRecord?.auth_user_id}
+                        copyTarget="auth_user_id:value"
+                        copied={copiedTarget === "auth_user_id:value"}
+                        onCopy={copyValue}
+                      />,
+                    )}
+                    {renderUserViewField(
+                      "email",
+                      "Correo Electrónico",
+                      <ViewValue
+                        value={viewRecord?.email}
+                        copyTarget="email:value"
+                        copied={copiedTarget === "email:value"}
+                        onCopy={copyValue}
+                      />,
+                    )}
+                    {renderUserViewField(
+                      "full_name",
+                      "Nombre Completo",
+                      <ViewValue
+                        value={viewRecord?.full_name}
+                        copyTarget="full_name:value"
+                        copied={copiedTarget === "full_name:value"}
+                        onCopy={copyValue}
+                      />,
+                    )}
+                  </div>
+                  <div
+                    className="catalog-view-grid__row catalog-user-profile__row"
+                    style={{ "--catalog-row-columns": 2 }}
+                  >
+                    {renderUserViewField(
+                      "avatar_url",
+                      "Avatar Url",
+                      <Avatar
+                        className="catalog-user-profile__avatar"
+                        src={viewRecord?.avatar_url}
+                        fallback={
+                          getInitials(viewRecord?.full_name) || "—"
+                        }
+                      />,
+                    )}
+                    {renderUserViewField(
+                      "roles",
+                      "Roles",
+                      <div className="catalog-user-profile__roles">
+                        <ViewValue
+                          value={userRoles}
+                          copyTarget="roles:value"
+                          copied={copiedTarget === "roles:value"}
+                          onCopy={copyValue}
+                        />
+                        {rolesUrl && (
+                          <Link
+                            className="catalog-user-profile__roles-link"
+                            to={rolesUrl}
+                            aria-label={`Consultar roles de ${userEmail}`}
+                            title="Consultar roles del usuario"
+                          >
+                            <ArrowUpRight size={16} aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>,
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {identityViewEntries.length > 0 && (
+                    <div
+                      className={`catalog-view-grid__identity${identityViewEntries.length === 4 ? " catalog-view-grid__identity--four" : ""}`}
+                    >
+                      {identityViewEntries.map(renderViewField)}
+                    </div>
+                  )}
+                  <ViewFieldRows
+                    layout={viewLayout}
+                    renderField={renderViewField}
+                  />
+                </>
               )}
-              <ViewFieldRows layout={viewLayout} renderField={renderViewField} />
             </div>
             <AuditFields
               key={record?.id}
@@ -561,12 +718,23 @@ export default function CatalogModal({
             onSubmit={handleSubmit}
             className={`catalog-form catalog-form--columns-${columnCount}`}
           >
-            {mode === "edit" && schema.editContextFields?.map((field) => (
-              <label className="form-group" key={field}>
-                <span>{formatInputLabel(schema.fields[field].label)}</span>
-                <input value={viewRecord?.[field] ?? ""} readOnly />
-              </label>
-            ))}
+            {mode === "edit" &&
+              schema.editContextFields?.map((field) => (
+                <label
+                  className="form-group catalog-form__context-field"
+                  key={field}
+                >
+                  <span>{formatInputLabel(schema.fields[field].label)}</span>
+                  <input
+                    value={
+                      viewRecord?.[field] ??
+                      viewRecord?.[schema.fields[field].sourceKey] ??
+                      ""
+                    }
+                    disabled
+                  />
+                </label>
+              ))}
             {fields.map(renderField)}
             <div className="catalog-modal__actions">
               <button

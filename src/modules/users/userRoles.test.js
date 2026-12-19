@@ -33,6 +33,7 @@ const { userRolesService } = await server.ssrLoadModule(
 );
 const {
   default: UserSelector,
+  findUserByEmail,
   isUserSearchTermValid,
   userOptionLabel,
 } = await server.ssrLoadModule(
@@ -147,4 +148,14 @@ test("user search starts at four trimmed characters, including the exact thresho
   assert.equal(isUserSearchTermValid("root"), true);
   assert.equal(isUserSearchTermValid(" root "), true);
   assert.equal(isUserSearchTermValid("roots"), true);
+});
+
+test("email-based user selection requires an exact case-insensitive email match", () => {
+  const users = [
+    { id: "partial", email: "ana@example.test" },
+    { id: "exact", email: "ANA.RUIZ@example.test" },
+  ];
+  assert.equal(findUserByEmail(users, " ana.ruiz@EXAMPLE.test "), users[1]);
+  assert.equal(findUserByEmail(users, "ana@example.test"), users[0]);
+  assert.equal(findUserByEmail(users, "ruiz@example.test"), null);
 });

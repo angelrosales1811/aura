@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { createServer } from "vite";
 
 const server = await createServer({
@@ -40,7 +41,10 @@ after(() => server.close());
 const { default: CatalogPage } = await server.ssrLoadModule(
   "/src/modules/administration/components/CatalogPage.jsx",
 );
-const { default: CatalogModal } = await server.ssrLoadModule(
+const {
+  default: CatalogModal,
+  buildCatalogPayload,
+} = await server.ssrLoadModule(
   "/src/shared/components/CatalogModal.jsx",
 );
 const { default: StatusConfirmModal } = await server.ssrLoadModule(
@@ -49,8 +53,11 @@ const { default: StatusConfirmModal } = await server.ssrLoadModule(
 const { usersService } = await server.ssrLoadModule(
   "/src/modules/administration/services/catalogServices.js",
 );
-const { validateCatalogPayload } = await server.ssrLoadModule(
+const { CATALOG_SCHEMAS, validateCatalogPayload } = await server.ssrLoadModule(
   "/src/modules/administration/config/catalogSchemas.js",
+);
+const { formatPersonName, sanitizePersonName } = await server.ssrLoadModule(
+  "/src/shared/utils/personName.js",
 );
 
 test("users table respects IAM, hides creation and protects the current account", () => {
@@ -99,6 +106,107 @@ test("edit requires both name parts and displays the current full name without s
   assert.deepEqual(Object.keys(validateCatalogPayload("users", { firstName: "Nombre" }, "edit")), ["lastName"]);
   assert.ok(validateCatalogPayload("users", { firstName: "x".repeat(101), lastName: "Apellido" }, "edit").firstName);
   assert.deepEqual(validateCatalogPayload("users", { firstName: "Nombre", lastName: "Apellido" }, "edit"), {});
+});
+
+test("user edit shows a disabled current name on its own row", () => {
+  const html = renderToStaticMarkup(React.createElement(CatalogModal, {
+    isOpen: true,
+    mode: "edit",
+    catalogType: "users",
+    record: { id: "one", full_name: "Nombre Completo" },
+    onClose() {},
+    onSubmit() {},
+    getById() {},
+  }));
+  const currentNameIndex = html.indexOf("Nombre Completo Actual");
+  const firstNameIndex = html.indexOf(">Nombre</label>");
+  const lastNameIndex = html.indexOf(">Apellidos</label>");
+  assert.ok(currentNameIndex >= 0 && currentNameIndex < firstNameIndex);
+  assert.ok(firstNameIndex < lastNameIndex);
+  assert.match(html, /class="form-group catalog-form__context-field"/);
+  assert.match(html, /<input disabled="" value="Nombre Completo"/);
+});
+
+test("user names allow only letters, numbers and spaces, then capitalize each word for the API", () => {
+  assert.equal(sanitizePersonName("  j0sé @lopez! "), "  j0sé lopez ");
+  assert.equal(formatPersonName("  j0sé   lÓpez  "), "J0sé López");
+  const payload = buildCatalogPayload(
+    CATALOG_SCHEMAS.users,
+    { firstName: "j0sé", lastName: "lÓpez ruiz" },
+    "edit",
+    { id: "one" },
+  );
+  assert.deepEqual(payload, { firstName: "J0sé", lastName: "López Ruiz" });
+});
+
+test("user detail keeps the requested row order, initials, roles and email navigation", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      null,
+      React.createElement(CatalogModal, {
+        isOpen: true,
+        mode: "view",
+        catalogType: "users",
+        record: {
+          id: "user-1",
+          auth_user_id: "auth-1",
+          email: "ana@example.test",
+          full_name: "Ana Ruiz",
+          avatar_url: null,
+          roles: [
+            { role_name: "Administradora", active: true },
+            { role_name: "Auditora", active: true },
+            { role_name: "Inactivo", active: false },
+          ],
+        },
+        onClose() {},
+      }),
+    ),
+  );
+  const firstRow = html.indexOf(
+    'class="catalog-view-grid__row catalog-user-profile__row" style="--catalog-row-columns:3"',
+  );
+  const secondRow = html.indexOf(
+    'class="catalog-view-grid__row catalog-user-profile__row" style="--catalog-row-columns:2"',
+  );
+  assert.ok(firstRow >= 0 && firstRow < secondRow);
+  assert.match(html, /Auth User Id/);
+  assert.match(html, /Correo Electrónico/);
+  assert.match(html, /Nombre Completo/);
+  assert.match(html, /Avatar Url/);
+  assert.match(html, /Roles/);
+  assert.match(html, />AR<\/span>/);
+  assert.match(html, /Administradora - Auditora/);
+  assert.doesNotMatch(html, />Inactivo</);
+  assert.match(
+    html,
+    /href="\/usuarios\/roles_usuario\?email=ana%40example\.test"/,
+  );
+});
+
+test("user detail displays the avatar image when its URL is available", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      null,
+      React.createElement(CatalogModal, {
+        isOpen: true,
+        mode: "view",
+        catalogType: "users",
+        record: {
+          id: "user-2",
+          email: "luis@example.test",
+          full_name: "Luis Ruiz",
+          avatar_url: "https://example.test/luis.png",
+          roles: [],
+        },
+        onClose() {},
+      }),
+    ),
+  );
+  assert.match(html, /src="https:\/\/example\.test\/luis\.png"/);
+  assert.doesNotMatch(html, />LR<\/span>/);
 });
 
 test("deactivation confirmation identifies the user and warns about sessions", () => {

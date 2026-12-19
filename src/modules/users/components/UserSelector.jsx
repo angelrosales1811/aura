@@ -9,6 +9,19 @@ export function isUserSearchTermValid(searchTerm) {
   );
 }
 
+export function findUserByEmail(users, email) {
+  const normalizedEmail =
+    typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!normalizedEmail || !Array.isArray(users)) return null;
+  return (
+    users.find(
+      (user) =>
+        typeof user?.email === "string" &&
+        user.email.trim().toLowerCase() === normalizedEmail,
+    ) ?? null
+  );
+}
+
 export function userOptionLabel(user) {
   const email =
     typeof user.email === "string" && user.email.trim()

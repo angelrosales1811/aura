@@ -1,0 +1,43 @@
+.catalog-controls-panel
+  > .catalog-controls-panel__filters.navigation-query--ready {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, 40px);
+}
+
+.navigation-query--ready .catalog-date-presets {
+  grid-column: span 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.navigation-query--ready > .catalog-toolbar__actions {
+  grid-column: span 2;
+}
+
+@media (max-width: 1180px) {
+  .catalog-controls-panel
+    > .catalog-controls-panel__filters.navigation-query--ready {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, 40px);
+  }
+
+  .navigation-query--ready .catalog-date-range-filter {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .catalog-controls-panel
+    > .catalog-controls-panel__filters.navigation-query--ready {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .catalog-controls-panel
+    > .catalog-controls-panel__filters.navigation-query--ready {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .navigation-query--ready .catalog-date-presets,
+  .navigation-query--ready > .catalog-toolbar__actions {
+    grid-column: auto;
+  }
+}
