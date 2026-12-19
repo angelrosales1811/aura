@@ -8,18 +8,20 @@ const server = await createServer({
   appType: "custom",
   logLevel: "silent",
   server: { middlewareMode: true },
-  plugins: [{
-    name: "test-user-roles-auth",
-    enforce: "pre",
-    resolveId(source) {
-      if (source.endsWith("/authStore")) return "\0user-roles-test-auth";
+  plugins: [
+    {
+      name: "test-user-roles-auth",
+      enforce: "pre",
+      resolveId(source) {
+        if (source.endsWith("/authStore")) return "\0user-roles-test-auth";
+      },
+      load(id) {
+        if (id === "\0user-roles-test-auth") {
+          return "export const useAuthStore = { getState: () => ({ token: null, refreshToken: null }) };";
+        }
+      },
     },
-    load(id) {
-      if (id === "\0user-roles-test-auth") {
-        return "export const useAuthStore = { getState: () => ({ token: null, refreshToken: null }) };";
-      }
-    },
-  }],
+  ],
 });
 after(() => server.close());
 
@@ -29,7 +31,11 @@ const { usersService } = await server.ssrLoadModule(
 const { userRolesService } = await server.ssrLoadModule(
   "/src/modules/relations/services/relationServices.js",
 );
-const { default: UserSelector } = await server.ssrLoadModule(
+const {
+  default: UserSelector,
+  isUserSearchTermValid,
+  userOptionLabel,
+} = await server.ssrLoadModule(
   "/src/modules/users/components/UserSelector.jsx",
 );
 
@@ -44,16 +50,39 @@ test("user search and role assignments pass filters and cancellation to existing
     });
   };
   try {
-    assert.deepEqual(await usersService.getAll(
-      { search: "ana@example.test" }, { signal: controller.signal, strict: true },
-    ), [{ id: "one" }]);
-    assert.deepEqual(await userRolesService.getAll(
-      "user/id", { signal: controller.signal, strict: true },
-    ), [{ id: "one" }]);
-    assert.match(calls[0].url, /\/users\?includeInactive=true&search=ana%40example\.test$/);
-    assert.match(calls[1].url, /\/users\/user%2Fid\/roles\?includeInactive=true$/);
+    assert.deepEqual(
+      await usersService.getAll(
+        { search: "ana@example.test" },
+        { signal: controller.signal, strict: true },
+      ),
+      [{ id: "one" }],
+    );
+    assert.deepEqual(
+      await usersService.getAll(
+        { search: "root" },
+        { signal: controller.signal, strict: true },
+      ),
+      [{ id: "one" }],
+    );
+    assert.deepEqual(
+      await userRolesService.getAll("user/id", {
+        signal: controller.signal,
+        strict: true,
+      }),
+      [{ id: "one" }],
+    );
+    assert.match(
+      calls[0].url,
+      /\/users\?includeInactive=true&search=ana%40example\.test$/,
+    );
+    assert.match(calls[1].url, /\/users\?includeInactive=true&search=root$/);
+    assert.match(
+      calls[2].url,
+      /\/users\/user%2Fid\/roles\?includeInactive=true$/,
+    );
     assert.equal(calls[0].signal, controller.signal);
     assert.equal(calls[1].signal, controller.signal);
+    assert.equal(calls[2].signal, controller.signal);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -61,12 +90,19 @@ test("user search and role assignments pass filters and cancellation to existing
 
 test("strict collections reject malformed responses without changing existing defaults", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify({ unexpected: true }), {
-    headers: { "content-type": "application/json" },
-  });
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ unexpected: true }), {
+      headers: { "content-type": "application/json" },
+    });
   try {
-    await assert.rejects(usersService.getAll({}, { strict: true }), /colección válida/);
-    await assert.rejects(userRolesService.getAll("user", { strict: true }), /colección válida/);
+    await assert.rejects(
+      usersService.getAll({}, { strict: true }),
+      /colección válida/,
+    );
+    await assert.rejects(
+      userRolesService.getAll("user", { strict: true }),
+      /colección válida/,
+    );
     assert.deepEqual(await userRolesService.getAll("user"), []);
   } finally {
     globalThis.fetch = originalFetch;
@@ -80,11 +116,35 @@ test("user selector enables remote search without changing existing consumers", 
     selectedUserId: "",
     onChange() {},
   };
-  const original = renderToStaticMarkup(React.createElement(UserSelector, props));
-  const searchable = renderToStaticMarkup(React.createElement(UserSelector, {
-    ...props, search: { value: "ana", onChange() {} },
-  }));
-  assert.doesNotMatch(original, /Buscar por nombre o correo/);
-  assert.match(searchable, /Buscar por nombre o correo/);
-  assert.match(searchable, /Ana Ruiz — ana@example\.test/);
+  const original = renderToStaticMarkup(
+    React.createElement(UserSelector, props),
+  );
+  const searchable = renderToStaticMarkup(
+    React.createElement(UserSelector, {
+      ...props,
+      search: {
+        value: "ana",
+        onChange() {},
+        onSelect() {},
+        minimumCharacters: 4,
+      },
+    }),
+  );
+  assert.match(original, /Usuario/);
+  assert.doesNotMatch(
+    searchable,
+    /Buscar por nombre o correo|>Usuario<\/label>/,
+  );
+  assert.match(searchable, /role="combobox"/);
+  assert.match(searchable, /Escribe al menos 4 caracteres/);
+  assert.equal(userOptionLabel(props.users[0]), "ana@example.test — Ana Ruiz");
+});
+
+test("user search starts at four trimmed characters, including the exact threshold", () => {
+  for (const term of ["", "r", "ro", "roo", "   "]) {
+    assert.equal(isUserSearchTermValid(term), false, term);
+  }
+  assert.equal(isUserSearchTermValid("root"), true);
+  assert.equal(isUserSearchTermValid(" root "), true);
+  assert.equal(isUserSearchTermValid("roots"), true);
 });

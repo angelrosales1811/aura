@@ -1,16 +1,18 @@
 import { apiRequest } from "../../../services/http/apiClient";
 import { toUtcDayRange, validateDateRange } from "../../../shared/utils/dateRange";
 
-function withDateRange(path, dates = {}) {
-  const error = validateDateRange(dates);
+function withFilters(path, filters = {}) {
+  const error = validateDateRange(filters);
   if (error) throw new Error(error);
-  const params = new URLSearchParams(toUtcDayRange(dates));
+  const params = new URLSearchParams(toUtcDayRange(filters));
+  if (filters.application_id) params.set("application_id", filters.application_id);
+  if (filters.user_id) params.set("user_id", filters.user_id);
   const query = params.toString();
   return query ? `${path}?${query}` : path;
 }
 
-function readSessions(path, dates) {
-  return apiRequest(withDateRange(path, dates)).then((data) => {
+function readSessions(path, filters) {
+  return apiRequest(withFilters(path, filters)).then((data) => {
     if (!Array.isArray(data)) {
       throw new Error("La API devolvió un listado de sesiones inválido.");
     }
@@ -32,11 +34,11 @@ function readSessions(path, dates) {
 }
 
 export const sessionServices = {
-  getAll: (dates) => readSessions("/sessions", dates),
-  getActive: (dates) => readSessions("/sessions/active", dates),
-  getMine: (dates) => readSessions("/sessions/me", dates),
-  async getStats(dates) {
-    const data = await apiRequest(withDateRange("/sessions/stats", dates));
+  getAll: (filters) => readSessions("/sessions", filters),
+  getActive: (filters) => readSessions("/sessions/active", filters),
+  getMine: (filters) => readSessions("/sessions/me", filters),
+  async getStats(filters) {
+    const data = await apiRequest(withFilters("/sessions/stats", filters));
     if (
       !data ||
       typeof data !== "object" ||

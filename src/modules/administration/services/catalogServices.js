@@ -2,13 +2,21 @@ import { apiRequest, normalizeCollection } from "../../../services/http/apiClien
 
 function createCatalogService(resource, statusKey = "active") {
   return {
-    getAll(params = {}, { signal, strict = false } = {}) {
+    getAll(
+      params = {},
+      { signal, strict = false, showGlobalLoading = true } = {},
+    ) {
       const search = new URLSearchParams({ includeInactive: "true", ...params });
-      return apiRequest(`/${resource}?${search.toString()}`, { signal })
-        .then((data) => normalizeCollection(data, { strict }));
+      return apiRequest(`/${resource}?${search.toString()}`, {
+        signal,
+        showGlobalLoading,
+      }).then((data) => normalizeCollection(data, { strict }));
     },
-    getById(id, { signal } = {}) {
-      return apiRequest(`/${resource}/${encodeURIComponent(id)}`, { signal });
+    getById(id, { signal, showGlobalLoading = true } = {}) {
+      return apiRequest(`/${resource}/${encodeURIComponent(id)}`, {
+        signal,
+        showGlobalLoading,
+      });
     },
     create(payload) {
       return apiRequest(`/${resource}`, {

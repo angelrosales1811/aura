@@ -139,6 +139,11 @@ test("quick date controls pass their inclusive ranges to the selection handler",
   assert.deepEqual(buttons.map((button) => button.props.children), ["Hoy", "1 semana", "1 mes"]);
   for (const button of buttons) button.props.onClick();
   assert.deepEqual(selected, [recentDateRange(1), recentDateRange(7), recentDateRange(30)]);
+  const sessionControls = DateRangePresets({ onSelect() {}, excludedDays: [30] });
+  assert.deepEqual(
+    sessionControls.props.children.map((button) => button.props.children),
+    ["Hoy", "1 semana"],
+  );
 });
 
 test("table can defer its controls and results while retaining the filter panel", () => {
@@ -240,6 +245,56 @@ test("date filters are passed to every supported session endpoint as UTC instant
     assert.equal(new URL(requests[4]).searchParams.get("endDate"), "2021-01-01T06:00:00.000Z");
     assert.throws(() => sessionServices.getAll({ startDate: "2026-02-30" }), /válidas/);
     assert.equal(requests.length, 5);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("all session endpoints send optional application and user filters", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url) => {
+    requests.push(new URL(url));
+    const stats = String(url).includes("/stats");
+    return {
+      status: 200,
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => (stats ? { total: 0, active: 0, inactive: 0 } : []),
+    };
+  };
+  try {
+    for (const load of [
+      sessionServices.getAll,
+      sessionServices.getActive,
+      sessionServices.getMine,
+      sessionServices.getStats,
+    ]) {
+      for (const filters of [
+        {},
+        { application_id: "app-id" },
+        { user_id: "user-id" },
+        {
+          application_id: "app-id",
+          user_id: "user-id",
+          startDate: "2020-12-16",
+          endDate: "2020-12-31",
+        },
+      ]) {
+        await load(filters);
+        const params = requests.at(-1).searchParams;
+        assert.equal(params.get("application_id"), filters.application_id ?? null);
+        assert.equal(params.get("user_id"), filters.user_id ?? null);
+        assert.equal(
+          params.get("startDate"),
+          filters.startDate ? "2020-12-16T06:00:00.000Z" : null,
+        );
+        assert.equal(
+          params.get("endDate"),
+          filters.endDate ? "2021-01-01T06:00:00.000Z" : null,
+        );
+      }
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }

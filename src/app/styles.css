@@ -1678,23 +1678,49 @@ pre {
   gap: var(--space-4);
 }
 
-.user-roles__breadcrumb {
-  margin-bottom: var(--space-3);
-  color: var(--text-secondary);
-  font-size: 0.8rem;
+.user-roles__selection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.user-roles__selection > * {
+  min-width: 0;
 }
 
 .access-summary.user-roles__identity {
   display: flex;
   min-width: 0;
-  gap: var(--space-4);
+  min-height: 68px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
 }
 
-.user-roles__identity .access-summary__identity {
-  display: block;
+.user-roles__updated {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.access-toolbar.user-roles__search-control {
+  min-height: 68px;
+  align-items: center;
+  padding: var(--space-3);
+}
+
+.user-roles__search-hint {
+  margin: var(--space-2) var(--space-3) 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.user-roles__selection .user-roles__selection-state {
+  min-height: 68px;
+  padding: var(--space-3);
 }
 
 .user-roles__identity > .catalog-status {
@@ -1712,10 +1738,18 @@ pre {
 }
 
 .user-roles__avatar {
-  width: 64px;
-  height: 64px;
-  font-size: 1.4rem;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: 1rem;
   font-weight: var(--weight-semibold);
+}
+
+.user-roles__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .user-roles__layout {
@@ -1822,6 +1856,7 @@ pre {
 }
 
 @media (max-width: 800px) {
+  .user-roles__selection,
   .user-roles__layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1843,7 +1878,7 @@ pre {
 .access-explorer {
   border: 1px solid color-mix(in srgb, var(--brand-300) 24%, transparent);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--surface-900, #101a2d) 78%, transparent);
+  background: #0f17286b;
   box-shadow: 0 12px 30px rgba(3, 10, 24, 0.16);
 }
 
@@ -1879,7 +1914,7 @@ pre {
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
-  background: rgba(8, 19, 38, 0.68);
+  background: #ffffff06;
 }
 
 .access-toolbar__field select {
@@ -1901,6 +1936,92 @@ pre {
   outline: 0;
   color: var(--text-primary);
   background: transparent;
+}
+
+.access-toolbar__field--autocomplete {
+  flex-basis: 100%;
+}
+
+.async-autocomplete {
+  position: relative;
+  min-width: 0;
+}
+
+.async-autocomplete__control > input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  outline: 0;
+  padding: 0 12px;
+  color: var(--text-primary);
+  background: #ffffff06;
+  font: inherit;
+}
+
+.async-autocomplete__control > input:focus {
+  border-color: var(--brand-300);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-300) 18%, transparent);
+}
+
+.async-autocomplete__options {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  background: var(--surface-900, #101a2d);
+  box-shadow: 0 16px 32px rgba(3, 10, 24, 0.4);
+  list-style: none;
+}
+
+.async-autocomplete__option,
+.async-autocomplete__message {
+  border-radius: 6px;
+  padding: 9px 10px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.async-autocomplete__option {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.async-autocomplete__option:hover,
+.async-autocomplete__option--active {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--brand-300) 18%, transparent);
+}
+
+.async-autocomplete__message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-secondary);
+}
+
+.async-autocomplete__message[role="alert"] {
+  color: #ffc2c2;
+}
+
+.async-autocomplete__message button {
+  flex: none;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  color: var(--text-primary);
+  background: rgba(28, 48, 82, 0.78);
+  cursor: pointer;
+  font: inherit;
 }
 
 .access-toolbar__actions {
@@ -3608,6 +3729,15 @@ button:disabled {
   grid-template-columns: repeat(6, minmax(0, 1fr)) repeat(2, 40px);
 }
 
+.catalog-controls-panel > .session-filters--user {
+  grid-template-columns: repeat(2, minmax(0, 280px));
+}
+
+.session-filters--ready .catalog-date-presets {
+  grid-column: span 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .catalog-controls-panel__filters--ready > .catalog-toolbar__actions {
   grid-column: span 2;
 }
@@ -3664,7 +3794,9 @@ button:disabled {
   width: 100%;
 }
 
-.catalog-toolbar--session-grid .catalog-toolbar__control.catalog-toolbar__characters input:not([type="checkbox"]) {
+.catalog-toolbar--session-grid
+  .catalog-toolbar__control.catalog-toolbar__characters
+  input:not([type="checkbox"]) {
   width: 100%;
 }
 
@@ -4306,6 +4438,15 @@ button:disabled {
     grid-column: span 2;
   }
 
+  .catalog-controls-panel > .session-filters--user {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog-controls-panel__filters.session-filters--ready
+    .catalog-toolbar__application {
+    grid-column: auto;
+  }
+
   .catalog-controls-panel > .catalog-toolbar--session-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -4326,6 +4467,11 @@ button:disabled {
 
   .catalog-toolbar__application {
     grid-column: 1 / -1;
+  }
+
+  .catalog-controls-panel__filters.session-filters
+    .catalog-toolbar__application {
+    grid-column: auto;
   }
 
   .catalog-columns-selector__menu {
@@ -4407,6 +4553,12 @@ button:disabled {
   .catalog-toolbar__search,
   .catalog-toolbar__control {
     grid-column: 1;
+  }
+
+  .catalog-controls-panel__filters.session-filters
+    .catalog-toolbar__application,
+  .catalog-controls-panel__filters.session-filters .session-filters__user {
+    grid-column: 1 / -1;
   }
 
   .catalog-controls-panel__filters

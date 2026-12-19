@@ -10,17 +10,21 @@ Se muestra como `DD HH:MM:SS`; una fecha inválida o un intervalo negativo se
 representa con «—». Para actualizar la duración de sesiones abiertas, utiliza
 el botón de actualización.
 
-Primero se selecciona una aplicación o «TODAS». Entonces aparecen los filtros
-Fecha inicio y Fecha fin, vacíos inicialmente, el botón Enviar y los accesos
-rápidos Hoy, 1 semana y 1 mes. Estos últimos actualizan las fechas y consultan
-inmediatamente, usando respectivamente 1, 7 y 30 días calendario, incluido hoy
-en UTC-6. Enviar consulta las fechas seleccionadas manualmente; actualizar
-reutiliza las últimas fechas consultadas.
-Limpiar filtros vacía ambas fechas, selecciona «TODAS» y oculta los resultados
+Primero se selecciona una aplicación o «TODAS». Después se selecciona un usuario
+o «TODOS» y aparecen Fecha inicio y Fecha fin, vacíos inicialmente, el botón
+Enviar y los accesos rápidos Hoy y 1 semana. Estos últimos actualizan las fechas
+y consultan inmediatamente, usando respectivamente 1 y 7 días calendario,
+incluido hoy en UTC-6. Enviar consulta las fechas seleccionadas manualmente; actualizar
+reutiliza los últimos filtros consultados.
+Limpiar filtros vacía la selección y las fechas y oculta los resultados
 sin realizar una consulta, incluso si hay una solicitud anterior en curso.
-Las tablas se filtran por aplicación en el navegador; «TODAS» muestra todas las
-sesiones recibidas, incluidas las que no tengan aplicación identificada. La API
-no recibe un filtro de aplicación y las estadísticas son globales. Cada fecha
+Los filtros `application_id` y `user_id` se envían a la API cuando se selecciona
+un valor concreto; «TODAS» y «TODOS» omiten el parámetro correspondiente. Las
+estadísticas utilizan los mismos filtros. El catálogo de usuarios requiere permiso
+de lectura de usuarios; sin él se puede seleccionar «TODOS». En Mis Sesiones
+solo se ofrece el usuario autenticado o «TODOS», y el servidor mantiene el
+alcance a las sesiones propias. El catálogo no está filtrado por aplicación,
+porque el contrato existente no documenta ese filtro. Cada fecha
 seleccionada representa un día calendario con desplazamiento fijo UTC-6.
 La utilidad compartida `toUtcDayRange` envía los límites UTC como `startDate`
 (inclusivo) y `endDate` (exclusivo cuando incluye hora). Por ejemplo, el 16/12/2026 comprende
@@ -38,5 +42,5 @@ conversión a valores que ya incluyen zona horaria.
 El cliente envía `applicationCode` en los dos flujos de autenticación. La API
 resuelve el código contra aplicaciones activas y guarda su UUID como
 `application_id`. El código es declarado por el cliente: no autentica por sí
-solo la identidad de la aplicación ni concede permisos. Las consultas y las
-revocaciones conservan su alcance anterior; no se filtran por aplicación.
+solo la identidad de la aplicación ni concede permisos. Las consultas aplican
+los filtros seleccionados y las revocaciones conservan su alcance anterior.

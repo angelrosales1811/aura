@@ -1,3 +1,39 @@
 {
-    "chat.editing.autoAcceptDelay": 60
+    "chat.editing.autoAcceptDelay": 60,
+  "editor.inlineSuggest.enabled": true,
+  "editor.suggest.preview": true,
+
+  "editor.formatOnSave": true,
+
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/coverage": true,
+    "**/.next": true,
+    "**/.angular": true
+  },
+
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/coverage": true,
+    "**/package-lock.json": true,
+    "**/pnpm-lock.yaml": true,
+    "**/yarn.lock": true
+  },
+
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/build/**": true,
+    "**/coverage/**": true
+  },
+
+  "git.autofetch": false,
+  "git.confirmSync": true,
+
+  "typescript.updateImportsOnFileMove.enabled": "prompt",
+  "javascript.updateImportsOnFileMove.enabled": "prompt"
 }

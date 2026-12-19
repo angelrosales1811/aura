@@ -4637,7 +4637,7 @@
     },
     "/api/v1/sessions": {
       "get": {
-        "description": "Obtiene el historial de sesiones con IP, agente de usuario y correo del perfil. Filtra por fechas o instantes UTC. Los datos no disponibles se devuelven como null.",
+        "description": "Obtiene el historial de sesiones con IP, agente de usuario y correo del perfil. Filtra por fechas o instantes UTC, aplicación y usuario. Los datos no disponibles se devuelven como null.",
         "operationId": "SessionsController_findAll",
         "parameters": [
           {
@@ -4659,6 +4659,26 @@
               "example": "2026-12-18T06:00:00.000Z",
               "type": "string"
             }
+          },
+          {
+            "name": "application_id",
+            "required": false,
+            "in": "query",
+            "description": "Identificador de la aplicación.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "required": false,
+            "in": "query",
+            "description": "Identificador del usuario. En /sessions/me solo se consultan sesiones del usuario autenticado.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4676,7 +4696,7 @@
             }
           },
           "400": {
-            "description": "Fechas inválidas o rango invertido"
+            "description": "Filtros inválidos o rango de fechas invertido"
           }
         },
         "security": [
@@ -4692,7 +4712,7 @@
     },
     "/api/v1/sessions/active": {
       "get": {
-        "description": "Obtiene sesiones actualmente activas con user_email; filtra login_at por fechas o instantes UTC.",
+        "description": "Obtiene sesiones actualmente activas con user_email; filtra por fechas o instantes UTC, aplicación y usuario.",
         "operationId": "SessionsController_findActive",
         "parameters": [
           {
@@ -4714,6 +4734,26 @@
               "example": "2026-12-18T06:00:00.000Z",
               "type": "string"
             }
+          },
+          {
+            "name": "application_id",
+            "required": false,
+            "in": "query",
+            "description": "Identificador de la aplicación.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "required": false,
+            "in": "query",
+            "description": "Identificador del usuario. En /sessions/me solo se consultan sesiones del usuario autenticado.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4729,6 +4769,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Filtros inválidos o rango de fechas invertido"
           }
         },
         "security": [
@@ -4744,7 +4787,7 @@
     },
     "/api/v1/sessions/stats": {
       "get": {
-        "description": "Totales por login_at, filtrados por fechas o instantes UTC; active refleja el estado actual.",
+        "description": "Totales filtrados por fechas o instantes UTC, aplicación y usuario; active refleja el estado actual.",
         "operationId": "SessionsController_getStats",
         "parameters": [
           {
@@ -4766,11 +4809,34 @@
               "example": "2026-12-18T06:00:00.000Z",
               "type": "string"
             }
+          },
+          {
+            "name": "application_id",
+            "required": false,
+            "in": "query",
+            "description": "Identificador de la aplicación.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "required": false,
+            "in": "query",
+            "description": "Identificador del usuario. En /sessions/me solo se consultan sesiones del usuario autenticado.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "Estadísticas de sesiones obtenidas correctamente"
+          },
+          "400": {
+            "description": "Filtros inválidos o rango de fechas invertido"
           }
         },
         "security": [
@@ -4786,7 +4852,7 @@
     },
     "/api/v1/sessions/me": {
       "get": {
-        "description": "Obtiene sesiones propias con user_email y filtros de login_at por fechas o instantes UTC.",
+        "description": "Obtiene sesiones propias con user_email y filtros por fechas o instantes UTC, aplicación y usuario. Un user_id diferente al autenticado no devuelve sesiones.",
         "operationId": "SessionsController_findMySessions",
         "parameters": [
           {
@@ -4808,6 +4874,26 @@
               "example": "2026-12-18T06:00:00.000Z",
               "type": "string"
             }
+          },
+          {
+            "name": "application_id",
+            "required": false,
+            "in": "query",
+            "description": "Identificador de la aplicación.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "required": false,
+            "in": "query",
+            "description": "Identificador del usuario. En /sessions/me solo se consultan sesiones del usuario autenticado.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4823,6 +4909,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Filtros inválidos o rango de fechas invertido"
           }
         },
         "security": [

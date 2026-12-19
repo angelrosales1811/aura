@@ -67,15 +67,17 @@ async function refreshAccessToken() {
 }
 
 export async function apiRequest(path, options = {}, allowRefresh = true) {
-  return trackedRequest(async () => {
+  const { showGlobalLoading = true, ...requestOptions } = options;
+  const request = async () => {
     const token = useAuthStore.getState().token;
-    const headers = new Headers(options.headers ?? {});
+    const headers = new Headers(requestOptions.headers ?? {});
     headers.set("Accept", "application/json");
-    if (options.body != null) headers.set("Content-Type", "application/json");
+    if (requestOptions.body != null)
+      headers.set("Content-Type", "application/json");
     if (token) headers.set("Authorization", `Bearer ${token}`);
 
     let response = await fetch(`${API_URL}${path}`, {
-      ...options,
+      ...requestOptions,
       headers,
     });
 
@@ -84,7 +86,7 @@ export async function apiRequest(path, options = {}, allowRefresh = true) {
       if (nextToken) {
         headers.set("Authorization", `Bearer ${nextToken}`);
         response = await fetch(`${API_URL}${path}`, {
-          ...options,
+          ...requestOptions,
           headers,
         });
       } else {
@@ -102,7 +104,8 @@ export async function apiRequest(path, options = {}, allowRefresh = true) {
     }
 
     return data;
-  });
+  };
+  return showGlobalLoading ? trackedRequest(request) : request();
 }
 
 export function normalizeCollection(data, { strict = false } = {}) {
