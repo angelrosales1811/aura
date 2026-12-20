@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import ModalBackdrop from "./ModalBackdrop";
 
 export default function ConfirmFormModal({
   title,
@@ -14,18 +14,8 @@ export default function ConfirmFormModal({
   submitClassName = "catalog-primary",
   children,
 }) {
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !saving) onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, saving]);
-
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && !saving) onClose();
-    }}>
+    <ModalBackdrop>
       <section className="modal catalog-modal catalog-modal--sm catalog-modal--compact"
         role="dialog" aria-modal="true" aria-labelledby="confirm-form-title">
         <h2 id="confirm-form-title">{title}</h2>
@@ -49,6 +39,6 @@ export default function ConfirmFormModal({
           </div>
         </form>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }

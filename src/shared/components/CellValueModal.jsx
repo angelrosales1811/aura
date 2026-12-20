@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Copy } from "lucide-react";
 import { useSnackbar } from "./Snackbar";
 import { formatInputLabel } from "../utils/formatInputLabel";
+import ModalBackdrop from "./ModalBackdrop";
 
 function serializeValue(value) {
   if (value === null || value === undefined) return "—";
@@ -36,15 +37,10 @@ export default function CellValueModal({
     const previousFocus = document.activeElement;
     copyRef.current?.focus();
 
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
       if (previousFocus instanceof HTMLElement) previousFocus.focus();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -66,13 +62,7 @@ export default function CellValueModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    <ModalBackdrop>
       <section
         ref={dialogRef}
         className={`modal catalog-cell-modal${isAdministration ? " catalog-cell-modal--administration" : ""}`}
@@ -109,6 +99,6 @@ export default function CellValueModal({
           </button>
         </div>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }

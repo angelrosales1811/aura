@@ -5,6 +5,7 @@ import { getGoogleAuthUrl, getMyProfile, login } from "../authService";
 
 import { useAuthStore } from "../../../services/auth/authStore";
 import IconRenderer from "../../../shared/components/IconRenderer";
+import ActionDialog from "../../../shared/components/ActionDialog";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ export default function LoginPage() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
 
   async function handleGoogleLogin() {
     console.log("handleGoogleLogin");
@@ -37,7 +39,7 @@ export default function LoginPage() {
 
       window.location.href = response.authUrl;
     } catch (error) {
-      alert(error.message);
+      setErrorMessage(error.message);
       setLoading(false);
     }
   }
@@ -60,7 +62,7 @@ export default function LoginPage() {
 
       navigate("/");
     } catch (error) {
-      alert(error.message);
+      setErrorMessage(error.message);
     } finally {
       setLoading(false);
     }
@@ -128,6 +130,13 @@ export default function LoginPage() {
 
         {/* <div className="login-footer">Sistema IAM + RBAC</div> */}
       </div>
+      {errorMessage !== null && (
+        <ActionDialog
+          title="Error de inicio de sesión"
+          message={errorMessage}
+          onConfirm={() => setErrorMessage(null)}
+        />
+      )}
     </main>
   );
 }

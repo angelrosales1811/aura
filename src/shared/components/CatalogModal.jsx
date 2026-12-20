@@ -35,6 +35,7 @@ import Avatar from "./Avatar";
 import AuditFields from "./AuditFields";
 import CatalogModalHeader from "./CatalogModalHeader";
 import ViewFieldRows from "./ViewFieldRows";
+import ModalBackdrop from "./ModalBackdrop";
 import {
   IDENTIFIER_CONFIG,
   identifierLabel,
@@ -194,14 +195,6 @@ export default function CatalogModal({
       active = false;
     };
   }, [getById, mode, record?.id, schema.clearEditFields, schema.editFields, schema.fields]);
-
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !saving) onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, saving]);
 
   if (!isOpen) return null;
 
@@ -574,13 +567,7 @@ export default function CatalogModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
-    >
+    <ModalBackdrop>
       <section
         className={`modal catalog-modal${mode === "view" ? " catalog-modal--view" : ""}`}
         role="dialog"
@@ -777,6 +764,6 @@ export default function CatalogModal({
           </div>
         )}
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }

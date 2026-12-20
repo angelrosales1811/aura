@@ -23,6 +23,7 @@ import { splitAuditColumns } from "../utils/auditColumns";
 import AuditFields from "./AuditFields";
 import CatalogModalHeader from "./CatalogModalHeader";
 import ViewFieldRows from "./ViewFieldRows";
+import ModalBackdrop from "./ModalBackdrop";
 import { layoutViewFields } from "../utils/layoutViewFields";
 import { readRelationIdentifier } from "../utils/normalizeRelationRecord";
 import { formatInputLabel } from "../utils/formatInputLabel";
@@ -128,12 +129,7 @@ export default function RelationEditor({
 
   useEffect(() => {
     editorRef.current?.focus();
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !saving) onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, saving]);
+  }, [isOpen]);
 
 
   if (!isOpen) return null;
@@ -334,13 +330,7 @@ export default function RelationEditor({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
-    >
+    <ModalBackdrop>
       <section
         className={`modal catalog-modal${mode === "view" ? " catalog-modal--view" : ""}${mode === "create" ? " catalog-modal--compact" : ""}`}
         role="dialog"
@@ -570,6 +560,6 @@ export default function RelationEditor({
           </div>
         )}
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }

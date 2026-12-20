@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { formatInputLabel } from "../utils/formatInputLabel";
+import ModalBackdrop from "./ModalBackdrop";
 
 export default function StatusConfirmModal({
   isOpen,
@@ -19,23 +20,12 @@ export default function StatusConfirmModal({
 
   useEffect(() => {
     confirmRef.current?.focus();
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !saving) onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, saving]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
-    >
+    <ModalBackdrop>
       <section
         className={`modal catalog-modal catalog-modal--sm catalog-confirm-modal${isAdministration ? " catalog-confirm-modal--administration" : ""}`}
         role="alertdialog"
@@ -130,6 +120,6 @@ export default function StatusConfirmModal({
           </button>
         </div>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }

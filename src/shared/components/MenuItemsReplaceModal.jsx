@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import ModalBackdrop from "./ModalBackdrop";
+import ActionDialog from "./ActionDialog";
 
 function itemId(item) {
   return item.menuItemId ?? item.menu_item_id ?? item.id;
@@ -34,6 +36,7 @@ export default function MenuItemsReplaceModal({
   const [values, setValues] = useState(() => initialValues(records));
   const [error, setError] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [pendingItems, setPendingItems] = useState(null);
 
   const choices = useMemo(() => {
     const currentIds = new Set(records.map(itemId));
@@ -79,21 +82,34 @@ export default function MenuItemsReplaceModal({
       setError("Cada elemento debe tener un orden diferente.");
       return;
     }
-    if (!window.confirm("El PUT reemplazara el conjunto completo de elementos de este menu. ¿Desea continuar?")) {
-      return;
-    }
+    setPendingItems(selectedEntries);
+  };
 
+  const confirmSubmit = async () => {
     try {
-      await onSubmit({ items: selectedEntries });
+      await onSubmit({ items: pendingItems });
     } catch (requestError) {
       setSubmitError(requestError.message);
+    } finally {
+      setPendingItems(null);
     }
   };
 
+  if (pendingItems) {
+    return (
+      <ActionDialog
+        title="Confirmar reemplazo"
+        message="El PUT reemplazara el conjunto completo de elementos de este menu. ¿Desea continuar?"
+        confirmLabel="Confirmar"
+        disabled={saving}
+        onCancel={() => setPendingItems(null)}
+        onConfirm={confirmSubmit}
+      />
+    );
+  }
+
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && !saving) onClose();
-    }}>
+    <ModalBackdrop>
       <section className="modal catalog-modal" role="dialog" aria-modal="true" aria-labelledby="menu-items-replace-title">
         <h2 id="menu-items-replace-title">Reemplazar elementos del menú</h2>
         <p className="catalog-warning">
@@ -144,6 +160,6 @@ export default function MenuItemsReplaceModal({
           </div>
         </form>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }
