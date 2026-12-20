@@ -25,6 +25,16 @@ export default function LoginPage() {
 
       const response = await getGoogleAuthUrl();
 
+      const url = new URL(response.authUrl);
+
+      console.log("=== AURA GOOGLE OAUTH ===");
+
+      console.log("Proveedor:", url.origin);
+
+      console.log("Redirect solicitado:", url.searchParams.get("redirect_to"));
+
+      console.log("=========================");
+
       window.location.href = response.authUrl;
     } catch (error) {
       alert(error.message);

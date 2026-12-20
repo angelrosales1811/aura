@@ -33,7 +33,7 @@ export const useAuthStore = create(
         }),
     }),
     {
-      name: "portfolio-auth",
+      name: "aura-iam-auth",
       partialize: ({ user, token, refreshToken }) => ({
         user,
         token,
