@@ -127,7 +127,13 @@ export async function logoutAll(token) {
  */
 export async function getGoogleAuthUrl() {
   return trackedRequest(async () => {
-    const response = await fetch(`${API_URL}/auth/google`);
+    const redirectTo = `${window.location.origin}/auth/callback`;
+
+    const url = new URL(`${API_URL}/auth/google`);
+
+    url.searchParams.set("redirectTo", redirectTo);
+
+    const response = await fetch(url.toString());
 
     if (!response.ok) {
       throw new Error("Error obteniendo URL de Google");
