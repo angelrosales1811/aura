@@ -6,6 +6,7 @@ import { useMenuStore } from "../../services/menu/menuStore";
 
 import { logout as logoutApi } from "../../modules/auth/authService";
 import { formatRoleName } from "../../shared/utils/formatRoleName";
+import { getSingleMenuItem } from "../../shared/utils/getSingleMenuItem";
 
 import IconRenderer from "../../shared/components/IconRenderer";
 
@@ -163,55 +164,85 @@ export default function Sidebar() {
 
           {menus.map((menu) => {
             const isOpen = openMenuId === menu.id;
+            const singleItem = getSingleMenuItem(menu);
+            const hasRoute =
+              typeof singleItem?.route === "string" &&
+              singleItem.route.trim().length > 0;
 
             return (
               // Grupo principal
               <div key={menu.id} className="sidebar-section">
-                <button
-                  type="button"
-                  className={`sidebar-link sidebar-group-btn ${isOpen ? "open" : ""}`}
-                  onClick={() => toggleMenu(menu.id)}
-                  aria-label={!expanded ? menu.name : undefined}
-                  aria-expanded={expanded && isOpen}
-                >
-                  <span className="sidebar-icon">
-                    <IconRenderer name={menu.icon} />
-                  </span>
-
-                  {expanded && (
-                    <>
+                {singleItem && hasRoute ? (
+                  <NavLink
+                    to={singleItem.route}
+                    onClick={handleMenuNavigation}
+                    aria-label={!expanded ? menu.name : undefined}
+                    className={({ isActive }) =>
+                      `sidebar-link sidebar-group-btn${isActive ? " active" : ""}`
+                    }
+                  >
+                    <span className="sidebar-icon">
+                      <IconRenderer name={menu.icon} />
+                    </span>
+                    {expanded && (
                       <span className="sidebar-text">{menu.name}</span>
+                    )}
+                  </NavLink>
+                ) : (
+                  <button
+                    type="button"
+                    className={`sidebar-link sidebar-group-btn ${isOpen ? "open" : ""}`}
+                    onClick={() => toggleMenu(menu.id)}
+                    aria-label={!expanded ? menu.name : undefined}
+                    aria-expanded={singleItem ? undefined : expanded && isOpen}
+                    disabled={Boolean(singleItem)}
+                    title={
+                      singleItem ? "Ruta del elemento no disponible" : undefined
+                    }
+                  >
+                    <span className="sidebar-icon">
+                      <IconRenderer name={menu.icon} />
+                    </span>
 
-                      <span className="sidebar-arrow">
-                        {isOpen ? "▼" : "▶"}
-                      </span>
-                    </>
-                  )}
-                </button>
-
-                {expanded && isOpen && menu.items?.length > 0 && (
-                  // Submenús
-                  <div className="sidebar-submenu-container">
-                    {menu.items.map((item) => (
-                      <NavLink
-                        key={item.id}
-                        to={item.route}
-                        onClick={handleMenuNavigation}
-                        className={({ isActive }) =>
-                          isActive
-                            ? "sidebar-link sidebar-submenu active"
-                            : "sidebar-link sidebar-submenu"
-                        }
-                      >
-                        <span className="sidebar-icon">
-                          <IconRenderer name={item.icon} />
-                        </span>
-
-                        <span className="sidebar-text">{item.name}</span>
-                      </NavLink>
-                    ))}
-                  </div>
+                    {expanded && (
+                      <>
+                        <span className="sidebar-text">{menu.name}</span>
+                        {!singleItem && (
+                          <span className="sidebar-arrow">
+                            {isOpen ? "▼" : "▶"}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </button>
                 )}
+
+                {!singleItem &&
+                  expanded &&
+                  isOpen &&
+                  menu.items?.length > 0 && (
+                    // Submenús
+                    <div className="sidebar-submenu-container">
+                      {menu.items.map((item) => (
+                        <NavLink
+                          key={item.id}
+                          to={item.route}
+                          onClick={handleMenuNavigation}
+                          className={({ isActive }) =>
+                            isActive
+                              ? "sidebar-link sidebar-submenu active"
+                              : "sidebar-link sidebar-submenu"
+                          }
+                        >
+                          <span className="sidebar-icon">
+                            <IconRenderer name={item.icon} />
+                          </span>
+
+                          <span className="sidebar-text">{item.name}</span>
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
               </div>
             );
           })}

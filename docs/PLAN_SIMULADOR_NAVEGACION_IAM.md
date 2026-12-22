@@ -1,5 +1,10 @@
 # Plan del Simulador y Comparador de Navegación IAM
 
+La vista previa representa un menú con un solo elemento como una entrada directa,
+sin desplegar el elemento en la lista lateral. La ruta y los datos del elemento
+siguen disponibles para inspección y comparación; la simulación no navega ni
+modifica la sesión. Los árboles y las exportaciones conservan la estructura real.
+
 ## 1. Diagnóstico
 
 - `src/modules/navigation/pages/NavigationSimulator.jsx` existe, pero solo renderiza el título dentro de `PageContainer`.

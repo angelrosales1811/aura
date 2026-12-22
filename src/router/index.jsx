@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 import MainLayout from "../components/layout/MainLayout";
+import Dashboard from "../modules/monitoring/pages/Dashboard";
 import ComingSoon from "../system-pages/ComingSoon";
 import NotFound from "../system-pages/NotFound";
 
@@ -52,6 +53,10 @@ export const router = createBrowserRouter([
       {
         path: "/registro",
         element: <RegisterPage />,
+      },
+      {
+        path: "/monitoreo/panel",
+        element: <Dashboard />,
       },
       {
         path: "/usuarios/usuarios",

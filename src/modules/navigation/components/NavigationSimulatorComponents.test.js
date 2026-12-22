@@ -104,6 +104,52 @@ test("renders a read-only navigation preview with subject identity and routes as
   assert.match(html, /UUID user-1/);
   assert.match(html, /\/users/);
   assert.match(html, /Menús simulados/);
+  assert.doesNotMatch(html, /aria-label="Expandir Administration"/);
+  assert.doesNotMatch(html, /navigation-preview__nested-items/);
+  assert.doesNotMatch(html, /<a(?:\s|>)/i);
+});
+
+test("keeps multi-item menus expandable and highlights a hidden single item", async () => {
+  const { default: NavigationSidebarPreview } = await server.ssrLoadModule(
+    "/src/modules/navigation/components/NavigationSidebarPreview.jsx",
+  );
+  const result = normalizeNavigationSimulation(
+    [
+      {
+        id: "single",
+        applicationId: "app-1",
+        name: "Directo",
+        items: [{ id: "one", name: "Oculto", route: "/directo" }],
+      },
+      {
+        id: "multiple",
+        applicationId: "app-1",
+        name: "Agrupado",
+        items: [
+          { id: "two", name: "Dos", route: "/dos" },
+          { id: "three", name: "Tres", route: "/tres" },
+        ],
+      },
+    ],
+    "user",
+    "user-1",
+  );
+  const html = renderToStaticMarkup(
+    createElement(NavigationSidebarPreview, {
+      simulation: result,
+      onCopy() {},
+      highlightedEntityKey: result.menus[0].items[0].entityKey,
+    }),
+  );
+
+  assert.match(
+    html,
+    /navigation-preview__menu is-selected is-difference-highlight/,
+  );
+  assert.doesNotMatch(html, /aria-label="Expandir Directo"/);
+  assert.match(html, /aria-label="Expandir Agrupado"/);
+  assert.match(html, /Ruta<\/dt><dd>.*?\/directo/);
+  assert.match(html, /Oculto/);
   assert.doesNotMatch(html, /<a(?:\s|>)/i);
 });
 

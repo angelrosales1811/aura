@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Copy, Search } from "lucide-react";
 import IconRenderer from "../../../shared/components/IconRenderer";
+import { getSingleMenuItem } from "../../../shared/utils/getSingleMenuItem";
 
 function matchesSearch(values, search) {
   return values.some((value) =>
@@ -51,6 +52,7 @@ function DetailPanel({ menu, item, onCopy }) {
     );
   }
 
+  const singleItem = getSingleMenuItem(menu);
   const details = item
     ? [
         ["Nombre", item.name],
@@ -67,6 +69,7 @@ function DetailPanel({ menu, item, onCopy }) {
         ["Icono", menu.icon],
         ["applicationId", menu.applicationId],
         ["Elementos", menu.items.length],
+        ...(singleItem ? [["Ruta", singleItem.route]] : []),
       ];
 
   return (
@@ -136,7 +139,9 @@ export default function NavigationSidebarPreview({
   const selectedItem = selectedMenu?.items.find(
     (item) => item.visualKey === selectedItemKey,
   );
-  const menuKeys = menus.map((menu) => menu.visualKey);
+  const menuKeys = menus
+    .filter((menu) => !getSingleMenuItem(menu))
+    .map((menu) => menu.visualKey);
 
   useEffect(() => {
     if (!menus.length) {
@@ -236,7 +241,10 @@ export default function NavigationSidebarPreview({
             {visibleMenus.map((menu) => {
               const isSelected = menu.visualKey === activeMenuKey;
               const isExpanded = expandedMenuKeys.has(menu.visualKey);
-              const highlighted = menu.entityKey === highlightedEntityKey;
+              const singleItem = getSingleMenuItem(menu);
+              const highlighted =
+                menu.entityKey === highlightedEntityKey ||
+                (singleItem && singleItem.entityKey === highlightedEntityKey);
               return (
                 <li
                   key={menu.visualKey}
@@ -249,19 +257,21 @@ export default function NavigationSidebarPreview({
                     .join(" ")}
                 >
                   <div className="navigation-preview__menu-heading">
-                    <button
-                      type="button"
-                      className="navigation-preview__toggle"
-                      onClick={() => toggleMenu(menu.visualKey)}
-                      aria-label={`${isExpanded ? "Contraer" : "Expandir"} ${menu.name ?? "menú"}`}
-                      aria-expanded={isExpanded}
-                    >
-                      {isExpanded ? (
-                        <ChevronDown size={15} aria-hidden="true" />
-                      ) : (
-                        <ChevronRight size={15} aria-hidden="true" />
-                      )}
-                    </button>
+                    {!singleItem && (
+                      <button
+                        type="button"
+                        className="navigation-preview__toggle"
+                        onClick={() => toggleMenu(menu.visualKey)}
+                        aria-label={`${isExpanded ? "Contraer" : "Expandir"} ${menu.name ?? "menú"}`}
+                        aria-expanded={isExpanded}
+                      >
+                        {isExpanded ? (
+                          <ChevronDown size={15} aria-hidden="true" />
+                        ) : (
+                          <ChevronRight size={15} aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="navigation-preview__menu-select"
@@ -272,10 +282,10 @@ export default function NavigationSidebarPreview({
                       <span>
                         {markMatch(menu.name ?? "Menú sin nombre", search)}
                       </span>
-                      <small>{menu.items.length}</small>
+                      {!singleItem && <small>{menu.items.length}</small>}
                     </button>
                   </div>
-                  {isExpanded && (
+                  {!singleItem && isExpanded && (
                     <ul className="navigation-preview__nested-items">
                       {menu.visibleItems.map((item) => (
                         <li key={item.visualKey}>
