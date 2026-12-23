@@ -12,6 +12,7 @@ import { useAuthStore } from "../services/auth/authStore";
 import { getMyMenu } from "../services/menu/menuService";
 import { useMenuStore } from "../services/menu/menuStore";
 import GlobalLoadingIndicator from "../shared/components/GlobalLoadingIndicator";
+import TooltipLayer from "../shared/components/TooltipLayer";
 
 export default function App() {
   const setAuth = useAuthStore((state) => state.setAuth);
@@ -73,6 +74,7 @@ export default function App() {
         try {
           profile = await getMyProfile(activeToken);
         } catch (error) {
+          if (!active || useAuthStore.getState().token !== token) return;
           if (!refreshToken) {
             throw error;
           }
@@ -86,10 +88,11 @@ export default function App() {
             throw new Error("El servidor no devolvió un token válido");
           }
 
+          if (!active || useAuthStore.getState().token !== token) return;
           profile = await getMyProfile(activeToken);
         }
 
-        if (!active) return;
+        if (!active || useAuthStore.getState().token !== token) return;
 
         setAuth({
           user: profile,
@@ -134,6 +137,7 @@ export default function App() {
       <div ref={backgroundRef} className="dynamic-background" />
 
       <RouterProvider router={router} />
+      <TooltipLayer />
       <GlobalLoadingIndicator />
     </>
   );

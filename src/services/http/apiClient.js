@@ -43,8 +43,9 @@ async function parseResponse(response) {
   return response.text();
 }
 
-async function refreshAccessToken() {
-  const refreshToken = useAuthStore.getState().refreshToken;
+async function refreshAccessToken(expectedToken) {
+  const { token, refreshToken } = useAuthStore.getState();
+  if (token !== expectedToken) return null;
   if (!refreshToken) return null;
 
   const response = await fetch(`${API_URL}/auth/refresh`, {
@@ -58,6 +59,9 @@ async function refreshAccessToken() {
   const data = await response.json();
   const nextToken = data.accessToken ?? data.token;
   if (!nextToken) return null;
+  const current = useAuthStore.getState();
+  if (current.token !== expectedToken || current.refreshToken !== refreshToken)
+    return null;
 
   useAuthStore.setState({
     token: nextToken,
@@ -82,14 +86,14 @@ export async function apiRequest(path, options = {}, allowRefresh = true) {
     });
 
     if (response.status === 401 && allowRefresh) {
-      const nextToken = await refreshAccessToken();
+      const nextToken = await refreshAccessToken(token);
       if (nextToken) {
         headers.set("Authorization", `Bearer ${nextToken}`);
         response = await fetch(`${API_URL}${path}`, {
           ...requestOptions,
           headers,
         });
-      } else {
+      } else if (useAuthStore.getState().token === token) {
         useAuthStore.getState().logout();
       }
     }

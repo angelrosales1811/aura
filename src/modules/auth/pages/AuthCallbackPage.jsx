@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { getMyProfile, googleCallback } from "../authService";
 
 import { useAuthStore } from "../../../services/auth/authStore";
+import { beginIdleSession } from "../../../services/auth/idleSession";
 
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
@@ -34,13 +35,14 @@ export default function AuthCallbackPage() {
 
         const profile = await getMyProfile(auth.accessToken);
 
+        beginIdleSession();
         setAuth({
           user: profile,
           token: auth.accessToken,
           refreshToken: auth.refreshToken,
         });
 
-        navigate("/");
+        navigate("/panel", { replace: true });
       } catch (error) {
         console.error(error);
 

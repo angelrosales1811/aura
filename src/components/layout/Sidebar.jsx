@@ -150,17 +150,19 @@ export default function Sidebar() {
         </div>
 
         <nav className="sidebar-nav">
-          <button
-            type="button"
-            className={`sidebar-link sidebar-home ${location.pathname === "/" ? "active" : ""}`}
-            onClick={handleHomeNavigation}
-            aria-current={location.pathname === "/" ? "page" : undefined}
-          >
-            <span className="sidebar-icon">
-              <IconRenderer name="home" />
-            </span>
-            {expanded && <span className="sidebar-text">Inicio</span>}
-          </button>
+          {sessionStatus === "unauthenticated" && (
+            <button
+              type="button"
+              className={`sidebar-link sidebar-home ${location.pathname === "/" ? "active" : ""}`}
+              onClick={handleHomeNavigation}
+              aria-current={location.pathname === "/" ? "page" : undefined}
+            >
+              <span className="sidebar-icon">
+                <IconRenderer name="home" />
+              </span>
+              {expanded && <span className="sidebar-text">Inicio</span>}
+            </button>
+          )}
 
           {menus.map((menu) => {
             const isOpen = openMenuId === menu.id;

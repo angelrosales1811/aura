@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { getGoogleAuthUrl, getMyProfile, login } from "../authService";
 
 import { useAuthStore } from "../../../services/auth/authStore";
+import { beginIdleSession } from "../../../services/auth/idleSession";
 import IconRenderer from "../../../shared/components/IconRenderer";
 import ActionDialog from "../../../shared/components/ActionDialog";
 
@@ -54,13 +55,14 @@ export default function LoginPage() {
 
       const profile = await getMyProfile(auth.accessToken);
 
+      beginIdleSession();
       setAuth({
         user: profile,
         token: auth.accessToken,
         refreshToken: auth.refreshToken,
       });
 
-      navigate("/");
+      navigate("/panel", { replace: true });
     } catch (error) {
       setErrorMessage(error.message);
     } finally {

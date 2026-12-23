@@ -44,3 +44,28 @@ resuelve el código contra aplicaciones activas y guarda su UUID como
 `application_id`. El código es declarado por el cliente: no autentica por sí
 solo la identidad de la aplicación ni concede permisos. Las consultas aplican
 los filtros seleccionados y las revocaciones conservan su alcance anterior.
+
+## Cierre por inactividad
+
+La configuración del cliente está en `src/config/sessionTimeout.js`: `idleMs`
+define el tiempo de inactividad (30 minutos), `warningMs` la duración de la
+advertencia (30 segundos) y `activityThrottleMs` limita el registro del
+movimiento del puntero. Para mostrar la advertencia durante 60 segundos, cambia
+`warningMs` a `60 * 1000`. `logoutRequestTimeoutMs` limita el tiempo de espera
+de la solicitud de cierre al servidor.
+
+La actividad del teclado, puntero, desplazamiento o pantalla táctil reinicia el
+conteo. Tras la inactividad se solicita confirmar «Seguir conectado»; durante
+la advertencia mover el puntero o pulsar otras teclas no reemplaza esa
+confirmación. El tiempo se calcula con marcas absolutas, se conserva al
+recargar y se comparte entre pestañas mediante almacenamiento local. Si el
+navegador limita o suspende los temporizadores, al volver se comprueba el
+plazo real y la sesión puede cerrarse inmediatamente. Si todas las pestañas
+están cerradas, el cliente no puede ejecutar el temporizador; la comprobación
+se realiza al volver a abrir la aplicación.
+
+Al finalizar el plazo se eliminan la sesión y el menú locales y se solicita el
+cierre de la sesión actual al servidor. Si esa solicitud falla, se informa que
+no se pudo confirmar la revocación en el servidor. Si el almacenamiento no está
+disponible, se avisa y el control continúa únicamente en la pestaña actual.
+Este control de interfaz no sustituye la expiración y validación del servidor.

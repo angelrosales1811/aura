@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
+import IdleSessionGuard from "../../modules/auth/components/IdleSessionGuard";
 import { useAuthStore } from "../../services/auth/authStore";
 import Sidebar from "./Sidebar";
 
@@ -13,6 +14,7 @@ export default function MainLayout() {
   return (
     <div className="layout">
       <Sidebar />
+      <IdleSessionGuard />
 
       <main className="content">
         <Outlet />

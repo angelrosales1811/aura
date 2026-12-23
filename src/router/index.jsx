@@ -55,7 +55,7 @@ export const router = createBrowserRouter([
         element: <RegisterPage />,
       },
       {
-        path: "/monitoreo/panel",
+        path: "/panel",
         element: <Dashboard />,
       },
       {

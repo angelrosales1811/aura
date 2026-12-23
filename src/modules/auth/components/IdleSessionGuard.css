@@ -1,0 +1,30 @@
+.idle-session__progress {
+  display: block;
+  width: 100%;
+  height: 0.6rem;
+  margin-top: 1rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #ffffff06;
+  accent-color: var(--brand-300);
+}
+
+.idle-session__progress::-webkit-progress-bar {
+  border-radius: var(--radius-pill);
+  background: #ffffff06;
+}
+
+.idle-session__progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: var(--brand-300);
+}
+
+.idle-session__progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--brand-300);
+}
+.idle-session__layer {
+  position: relative;
+  z-index: 4000;
+}

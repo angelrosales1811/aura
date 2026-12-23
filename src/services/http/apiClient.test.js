@@ -18,6 +18,9 @@ const { usersService } = await server.ssrLoadModule(
 const { userRolesService } = await server.ssrLoadModule(
   "/src/modules/relations/services/relationServices.js",
 );
+const { logout } = await server.ssrLoadModule(
+  "/src/modules/auth/authService.js",
+);
 
 test("local loading bypasses the blocking tracker without changing HTTP behavior", async () => {
   const originalFetch = globalThis.fetch;
@@ -56,6 +59,32 @@ test("local loading bypasses the blocking tracker without changing HTTP behavior
     );
     await blocking;
     assert.equal(getPendingRequestCount(), 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("el cierre automático puede evitar el bloqueo global y admite cancelación", async () => {
+  const originalFetch = globalThis.fetch;
+  let request;
+  globalThis.fetch = (url, options) =>
+    new Promise((resolve) => {
+      request = { url, options, resolve };
+    });
+  try {
+    const controller = new AbortController();
+    const closing = logout("test-token", {
+      signal: controller.signal,
+      showGlobalLoading: false,
+    });
+    assert.equal(getPendingRequestCount(), 0);
+    assert.equal(request.options.signal, controller.signal);
+    request.resolve(
+      new Response(JSON.stringify({}), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    await closing;
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -83,13 +83,14 @@ export async function refreshToken(refreshToken) {
  * Logout sesión actual
  * POST /auth/logout
  */
-export async function logout(token) {
-  return trackedRequest(async () => {
+export async function logout(token, { signal, showGlobalLoading = true } = {}) {
+  const request = async () => {
     const response = await fetch(`${API_URL}/auth/logout`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      signal,
     });
 
     if (!response.ok) {
@@ -97,7 +98,8 @@ export async function logout(token) {
     }
 
     return response.json();
-  });
+  };
+  return showGlobalLoading ? trackedRequest(request) : request();
 }
 
 /**
